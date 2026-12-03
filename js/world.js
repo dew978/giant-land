@@ -1,6 +1,7 @@
 // world.js — 렌더러, 카메라, 지형·폐허, 안개, 효과(파편·충격파), 품질 자동 조절
 import * as THREE from 'three';
 import { clayMaterial } from './models.js';
+import { fxTex } from './fxart.js';
 
 export const MAP_R = 90;          // 걸을 수 있는 반경
 export const FOG_COLOR = 0x123a3d;
@@ -468,22 +469,43 @@ export function createWorld(G, canvas) {
     debMesh.instanceColor.needsUpdate = true;
   }
 
-  // ---------- 효과: 충격파 고리 ----------
-  const RINGS = 14;
-  const ringGeo = new THREE.RingGeometry(0.86, 1, 40);
+  // ---------- 효과: 바닥에 눕는 클레이 그림 (충격파 고리 · 땅 갈라짐 · 바람 소용돌이) ----------
+  const RINGS = 20;
+  const ringGeo = new THREE.PlaneGeometry(2, 2);
   ringGeo.rotateX(-Math.PI / 2);
   const rings = [];
   for (let i = 0; i < RINGS; i++) {
-    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+    const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ map: fxTex('ring'), color: 0xffb347, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
     m.visible = false; m.renderOrder = 3;
     scene.add(m);
-    rings.push({ m, t: 0, dur: 1, r0: 0, r1: 1 });
+    rings.push({ m, t: 0, dur: 1, r0: 0, r1: 1, spin: 0, hold: 0 });
   }
   let ringHead = 0;
-  function ring(x, y, z, r0, r1, dur, color = 0xffb347) {
+  // kind: 'ring'(색을 입힌다) · 'crack' · 'swirl'(그린 색 그대로). hold: 다 커진 뒤 머무는 비율(0~1)
+  function flat(kind, x, y, z, r0, r1, dur, color = 0xffffff, spin = 0, hold = 0) {
     const R = rings[ringHead]; ringHead = (ringHead + 1) % RINGS;
-    R.m.position.set(x, y, z); R.m.material.color.set(color);
-    R.t = 0; R.dur = dur; R.r0 = r0; R.r1 = r1; R.m.visible = true;
+    R.m.position.set(x, y, z); R.m.material.map = fxTex(kind); R.m.material.color.set(color);
+    R.m.rotation.y = Math.random() * 6.283; R.m.renderOrder = kind === 'crack' ? 2 : 3;
+    R.t = 0; R.dur = dur; R.r0 = r0; R.r1 = r1; R.spin = spin; R.hold = hold; R.m.visible = true;
+  }
+  function ring(x, y, z, r0, r1, dur, color = 0xffb347) { flat('ring', x, y, z, r0, r1 * 1.08, dur, color); }
+  function crack(x, z, size, dur = 1.8) { flat('crack', x, 0.07, z, size * 0.75, size, dur, 0xffffff, 0, 0.75); }
+  function swirl(x, y, z, r0, r1, dur = 0.5) { flat('swirl', x, y, z, r0, r1, dur, 0xffffff, 7); }
+
+  // ---------- 효과: 카메라를 보는 클레이 그림 (먼지 구름 · 충돌 별 · 반짝임) ----------
+  const BURSTS = 40;
+  const bursts = [];
+  for (let i = 0; i < BURSTS; i++) {
+    const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex('dust'), transparent: true, depthWrite: false }));
+    m.visible = false; m.renderOrder = 4;
+    scene.add(m);
+    bursts.push({ m, t: 0, dur: 1, s0: 1, s1: 1, vx: 0, vy: 0, vz: 0, spin: 0 });
+  }
+  let burstHead = 0;
+  function burst(kind, x, y, z, s0, s1, dur, vx = 0, vy = 0, vz = 0, spin = 0) {
+    const B = bursts[burstHead]; burstHead = (burstHead + 1) % BURSTS;
+    B.m.position.set(x, y, z); B.m.material.map = fxTex(kind); B.m.material.rotation = spin ? Math.random() * 6.283 : 0;
+    B.t = 0; B.dur = dur; B.s0 = s0; B.s1 = s1; B.vx = vx; B.vy = vy; B.vz = vz; B.spin = spin; B.m.visible = true;
   }
 
   // ---------- 효과: 빛 기둥/섬광 (구) ----------
@@ -527,9 +549,22 @@ export function createWorld(G, canvas) {
       R.t += dt;
       const k = R.t / R.dur;
       if (k >= 1) { R.m.visible = false; continue; }
-      const r = R.r0 + (R.r1 - R.r0) * (1 - (1 - k) * (1 - k));
+      const g = R.hold ? Math.min(1, k / (1 - R.hold)) : k;           // 커지는 정도
+      const r = R.r0 + (R.r1 - R.r0) * (1 - (1 - g) * (1 - g));
       R.m.scale.set(r, 1, r);
-      R.m.material.opacity = 0.9 * (1 - k);
+      if (R.spin) R.m.rotation.y += R.spin * dt;
+      R.m.material.opacity = Math.min(1, (1 - k) * (R.hold ? 4 : 2.4));   // 끝에서만 스르르 사라진다
+    }
+    for (const B of bursts) {
+      if (!B.m.visible) continue;
+      B.t += dt;
+      const k = B.t / B.dur;
+      if (k >= 1) { B.m.visible = false; continue; }
+      const e = 1 - (1 - k) * (1 - k), s = B.s0 + (B.s1 - B.s0) * e;
+      B.m.scale.set(s, s, 1);
+      B.m.position.x += B.vx * dt * (1 - k); B.m.position.y += B.vy * dt * (1 - k); B.m.position.z += B.vz * dt * (1 - k);
+      if (B.spin) B.m.material.rotation += B.spin * dt;
+      B.m.material.opacity = Math.min(1, (1 - k) * 2.6);
     }
     for (const F of flashes) {
       if (!F.m.visible) continue;
@@ -702,7 +737,7 @@ export function createWorld(G, canvas) {
 
   return {
     renderer, scene, camera, cam, colliders, setStage, get stageKey() { return stageKey; },
-    pushOut, isFree, debris, ring, flash, updateFx, updateCamera, shake, snapCamera,
+    pushOut, isFree, debris, ring, crack, swirl, burst, flash, updateFx, updateCamera, shake, snapCamera,
     resize, quality, setFov, render,
     get pixelRatio() { return pixelRatio; }, get fps() { return q.fps; },
   };

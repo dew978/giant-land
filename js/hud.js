@@ -199,12 +199,10 @@ export function createHud(G) {
       const scr = $('screen-cards'), box = $('cards');
       $('screen-cards').querySelector('.lvup-title').textContent = `레벨 ${G.player.level} 달성!`;
       box.innerHTML = cards.map((c, i) => `
-        <button class="card ${c.isNew ? 'new' : ''}" data-i="${i}">
+        <button class="card ${c.isNew ? 'new' : ''}" data-i="${i}" title="${esc(c.desc)}" aria-label="${esc(c.name)}. ${esc(c.desc)}">
           <div class="ic"><img src="assets/ui/icons/${esc(c.icon)}.webp" alt="" draggable="false" onerror="this.remove()">${iconSVG(c.icon)}</div>
           <div class="nm">${esc(c.name)}</div>
-          <div class="lv">${c.kind === 'heal' ? '회복' : c.isNew ? '새 힘!' : `Lv.${c.level - 1} → Lv.${c.level}`}</div>
-          <div class="ds">${esc(c.desc)}</div>
-          <div class="key">${i + 1}번 키</div>
+          <div class="lv">${c.kind === 'heal' ? '회복' : c.isNew ? '새 힘!' : `${c.level - 1} → ${c.level}단계`}</div>
         </button>`).join('');
       el.toasts.innerHTML = '';
       scr.classList.remove('hidden');

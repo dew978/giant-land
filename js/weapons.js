@@ -1,6 +1,6 @@
 // weapons.js — 자동 무기 4종(룬 화살·맴도는 룬석·벼락 사슬·대지 가시), 패시브 4종, 업그레이드 카드
 import * as THREE from 'three';
-import { lambert } from './world.js';
+import { fxTex, cutoutMat, crossQuads } from './fxart.js';
 
 export const WEAPONS = {
   arrow: {
@@ -41,7 +41,7 @@ export function createWeapons(G) {
 
   // ---------- 룬 화살 ----------
   const NA = 48;
-  const arrowMesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.17, 0), new THREE.MeshBasicMaterial({ color: 0xffc56b }), NA);
+  const arrowMesh = new THREE.InstancedMesh(crossQuads(0.95, 0.95, 'z'), cutoutMat('arrow'), NA);   // 그려 넣은 룬 화살
   arrowMesh.frustumCulled = false; arrowMesh.count = 0; scene.add(arrowMesh);
   const A = { on: new Uint8Array(NA), x: new Float32Array(NA), y: new Float32Array(NA), z: new Float32Array(NA), vx: new Float32Array(NA), vy: new Float32Array(NA), vz: new Float32Array(NA), tg: new Int32Array(NA), life: new Float32Array(NA), dmg: new Float32Array(NA), fy: new Float32Array(NA) };
   const picked = new Int32Array(8);
@@ -109,11 +109,11 @@ export function createWeapons(G) {
           hit = true;
         }
       }
-      if (hit) G.world.debris(A.x[i], A.y[i], A.z[i], 0xffc56b, 2, 2.5, 0.5);
+      if (hit) { G.world.debris(A.x[i], A.y[i], A.z[i], 0xffc56b, 2, 2.5, 0.5); G.world.burst('spark', A.x[i], A.y[i], A.z[i], 0.5, 1.5, 0.22, 0, 0, 0, 6); }
       if (hit || A.life[i] <= 0 || A.y[i] < 0) { A.on[i] = 0; continue; }
       _v.set(A.vx[i], A.vy[i], A.vz[i]).normalize();
       _q.setFromUnitVectors(FWD, _v);
-      _p.set(A.x[i], A.y[i], A.z[i]); _s.set(1, 1, 3.2);
+      _p.set(A.x[i], A.y[i], A.z[i]); _s.set(1, 1, 1.25);
       _m.compose(_p, _q, _s);
       arrowMesh.setMatrixAt(c++, _m);
     }
@@ -123,11 +123,9 @@ export function createWeapons(G) {
   // ---------- 맴도는 룬석 ----------
   const orbGroup = new THREE.Group(); scene.add(orbGroup);
   const orbs = [];
-  const orbGeo = new THREE.DodecahedronGeometry(0.34, 0), orbMat = lambert(0x9aa39a), orbGlow = new THREE.MeshBasicMaterial({ color: 0xffb347 });
+  const orbMat = new THREE.SpriteMaterial({ map: fxTex('stone'), alphaTest: 0.45, transparent: false });   // 그려 넣은 룬석 (늘 카메라를 본다)
   for (let i = 0; i < 5; i++) {
-    const g = new THREE.Group();
-    g.add(new THREE.Mesh(orbGeo, orbMat));
-    const gl = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), orbGlow); gl.position.z = 0.28; g.add(gl);
+    const g = new THREE.Sprite(orbMat); g.scale.set(1.05, 1.05, 1);
     g.visible = false; orbGroup.add(g); orbs.push(g);
   }
   let orbAng = 0, giantOrbCd = 0;
@@ -137,12 +135,13 @@ export function createWeapons(G) {
     if (L < 0) return;
     const W = WEAPONS.orbit, n = W.count[L], R = W.radius[L];
     orbAng += dt * W.speed[L];
+    orbMat.rotation = -orbAng * 0.6;
     giantOrbCd -= dt;
     for (let j = 0; j < E.alive.length; j++) if (E.orbCd[j] > 0) E.orbCd[j] -= dt;
     for (let k = 0; k < n; k++) {
       const a = orbAng + (k / n) * Math.PI * 2;
       const x = P.x + Math.cos(a) * R, z = P.z + Math.sin(a) * R, y = P.y + 1.0 + Math.sin(a * 2) * 0.2;
-      const o = orbs[k]; o.visible = true; o.position.set(x, y, z); o.rotation.set(a * 2, a, 0);
+      const o = orbs[k]; o.visible = true; o.position.set(x, y, z);
       for (let j = 0; j < E.alive.length; j++) {
         if (!E.alive[j] || E.orbCd[j] > 0) continue;
         const dx = E.x[j] - x, dz = E.z[j] - z, rr = E.r[j] + 0.5;
@@ -160,7 +159,7 @@ export function createWeapons(G) {
 
   // ---------- 벼락 사슬 ----------
   const NS = 72;
-  const boltMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 1, 0.09), new THREE.MeshBasicMaterial({ color: 0xc8f7ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }), NS);
+  const boltMesh = new THREE.InstancedMesh(crossQuads(0.8, 1.06, 'y'), cutoutMat('bolt'), NS);   // 그려 넣은 번개 조각
   boltMesh.frustumCulled = false; boltMesh.count = 0; scene.add(boltMesh);
   const segs = { ax: new Float32Array(NS), ay: new Float32Array(NS), az: new Float32Array(NS), bx: new Float32Array(NS), by: new Float32Array(NS), bz: new Float32Array(NS), life: new Float32Array(NS) };
   let segHead = 0;
@@ -198,6 +197,7 @@ export function createWeapons(G) {
       chainHit[nHit++] = cur;
       fx = E.x[cur]; fy = cy; fz = E.z[cur];
       G.enemies.damage(cur, dmg, 0, 0, '#c8f7ff');
+      G.world.burst('spark', fx, fy, fz, 0.6, 1.7, 0.2, 0, 0, 0, 6);
       cur = G.enemies.nearest(fx, fz, 7, chainHit, nHit);
     }
     G.audio.play('zap');
@@ -214,7 +214,7 @@ export function createWeapons(G) {
       _v.set(dx / len, dy / len, dz / len);
       _q.setFromUnitVectors(UP, _v);
       _p.set(segs.ax[i] + dx / 2, segs.ay[i] + dy / 2, segs.az[i] + dz / 2);
-      const w = 0.7 + Math.random() * 0.9;
+      const w = Math.min(1.6, Math.max(0.75, len * 0.75)) * (0.85 + Math.random() * 0.3);
       _s.set(w, len, w);
       _m.compose(_p, _q, _s);
       boltMesh.setMatrixAt(c++, _m);
@@ -224,7 +224,7 @@ export function createWeapons(G) {
 
   // ---------- 대지 가시 ----------
   const NP = 90;
-  const spikeMesh = new THREE.InstancedMesh(new THREE.ConeGeometry(0.32, 1.6, 5), lambert(0xa09684), NP);
+  const spikeMesh = new THREE.InstancedMesh(crossQuads(1.25, 1.24, 'y'), cutoutMat('spike'), NP);   // 그려 넣은 바위 가시
   spikeMesh.frustumCulled = false; spikeMesh.count = 0; scene.add(spikeMesh);
   const SP = { x: new Float32Array(NP), z: new Float32Array(NP), t: new Float32Array(NP), delay: new Float32Array(NP), s: new Float32Array(NP), ry: new Float32Array(NP) };
   SP.t.fill(-1);
@@ -281,7 +281,7 @@ export function createWeapons(G) {
       let h;
       if (t < 0) h = 0; else if (t < 0.08) h = t / 0.08; else if (t < 0.4) h = 1; else h = 1 - (t - 0.4) / 0.2;
       _q.setFromAxisAngle(UP, SP.ry[i]);
-      _p.set(SP.x[i], -0.8 * SP.s[i] + h * 0.8 * SP.s[i], SP.z[i]);
+      _p.set(SP.x[i], h * 0.62 * SP.s[i] - 0.04, SP.z[i]);   // 그림의 밑동(이끼)이 땅에 닿게
       const s = SP.s[i] * Math.max(0.01, h);
       _s.set(s, SP.s[i] * Math.max(0.01, h), s);
       _m.compose(_p, _q, _s);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { lambert, makeShadow } from './world.js';
 import { buildHeroRig } from './models.js';
+import { cutoutMat } from './fxart.js';
 
 const BASE_SPEED = 7;
 const GRAVITY = 26;
@@ -40,9 +41,9 @@ export function createPlayer(G) {
   box(0.5, 0.86, 0.04, mCape, 0, -0.43, 0, cape);
   box(0.5, 0.06, 0.05, mAmber, 0, -0.84, 0, cape);
   // 날개 (비행 때만)
-  const wingMat = new THREE.MeshBasicMaterial({ color: 0xffc56b, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
-  const wShape = new THREE.Shape(); wShape.moveTo(0, 0); wShape.lineTo(1.5, 0.5); wShape.lineTo(1.2, -0.1); wShape.lineTo(0.9, -0.45); wShape.lineTo(0, -0.2);
-  const wGeo = new THREE.ShapeGeometry(wShape);
+  // 그려 넣은 클레이 날개: 그림의 뿌리(왼쪽 둥근 매듭)가 등에 붙는다
+  const wingMat = cutoutMat('wing');
+  const wGeo = new THREE.PlaneGeometry(1.9, 1.9); wGeo.translate(0.95 - 1.9 * 0.16, 0.95 - 1.9 * 0.43, 0);
   const wingL = pivot(0.12, 0.5, -0.2, body), wingR = pivot(-0.12, 0.5, -0.2, body);
   { const a = new THREE.Mesh(wGeo, wingMat); wingL.add(a); const b = new THREE.Mesh(wGeo, wingMat); b.scale.x = -1; wingR.add(b); }
   wingL.visible = wingR.visible = false;
@@ -118,11 +119,11 @@ export function createPlayer(G) {
         P.vy = JUMP_V; P.onGround = false; P.jumps = 1; P.holdT = 0; G.audio.play('jump');
       } else if (P.jumps < 2 && !P.flying) {
         P.vy = JUMP2_V; P.jumps = 2; P.flipT = 0.42; P.holdT = 0; G.audio.play('jump');
-        G.world.ring(P.x, P.y + 0.2, P.z, 0.3, 1.6, 0.35, 0x8ff5e8);
+        G.world.swirl(P.x, P.y + 0.2, P.z, 0.5, 1.9, 0.45);
       }
     }
     if (held) P.holdT += dt; else { P.holdT = 0; P.flying = false; }
-    if (!P.onGround && held && P.holdT > FLY_HOLD && P.fly > 0 && !P.flying && !P.diving) { P.flying = true; G.audio.play('fly'); }
+    if (!P.onGround && held && P.holdT > FLY_HOLD && P.fly > 0 && !P.flying && !P.diving) { P.flying = true; G.audio.play('fly'); G.world.swirl(P.x, P.y + 0.6, P.z, 0.6, 2.4, 0.5); }
     if (P.flying) {
       P.fly -= dt;
       if (P.fly <= 0) { P.fly = 0; P.flying = false; }
@@ -146,11 +147,13 @@ export function createPlayer(G) {
     // 수직
     if (P.diving) {
       P.vy = -38;
+      trailTimer -= dt;
+      if (trailTimer <= 0) { trailTimer = 0.03; G.world.burst('spark', P.x + (Math.random() - 0.5) * 0.7, P.y + 1.6, P.z + (Math.random() - 0.5) * 0.7, 0.7, 0.2, 0.3, 0, 5, 0, 5); }
     } else if (P.flying) {
       if (P.y < FLY_HEIGHT) P.vy = lerp(P.vy, 7, 1 - Math.exp(-6 * dt));
       else P.vy = lerp(P.vy, -0.5, 1 - Math.exp(-8 * dt));
       trailTimer -= dt;
-      if (trailTimer <= 0) { trailTimer = 0.05; G.world.debris(P.x, P.y + 0.5, P.z, 0xffc56b, 1, 1.2, 0.45); }
+      if (trailTimer <= 0) { trailTimer = 0.07; G.world.burst('spark', P.x + (Math.random() - 0.5) * 1.6, P.y + 0.7, P.z + (Math.random() - 0.5) * 1.6, 0.45, 0.12, 0.5, 0, -1.5, 0, 4); }
     } else if (P.dashT > 0) {
       P.vy = Math.max(P.vy - GRAVITY * 0.3 * dt, -4);
     } else {
@@ -164,7 +167,7 @@ export function createPlayer(G) {
         const hard = P.vy < -14;
         P.onGround = true; P.jumps = 0; P.flying = false;
         if (P.diving) { P.diving = false; G.skills.onDiveLand(); }
-        else if (hard) G.world.debris(P.x, 0.1, P.z, 0x8a8f86, 4, 3, 0.6);
+        else if (hard) { G.world.debris(P.x, 0.1, P.z, 0x8a8f86, 4, 3, 0.6); G.world.burst('dust', P.x, 0.5, P.z, 0.8, 1.9, 0.45); }
       }
       P.vy = 0;
     } else if (P.y > 0.001 && P.onGround) {
@@ -246,8 +249,8 @@ export function createPlayer(G) {
     const showW = P.flying;
     wingL.visible = wingR.visible = showW;
     if (showW) {
-      const f = Math.sin(P.t * 10) * 0.35;
-      wingL.rotation.set(0, -0.5 + f, 0.2); wingR.rotation.set(0, 0.5 - f, -0.2);
+      const f = Math.sin(P.t * 10) * 0.42;
+      wingL.rotation.set(0, -0.25 + f, 0.18); wingR.rotation.set(0, 0.25 - f, -0.18);
     }
     root.position.set(P.x, P.y, P.z);
     root.rotation.y = P.heading;

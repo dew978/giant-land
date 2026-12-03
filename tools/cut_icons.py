@@ -13,6 +13,8 @@ ap.add_argument("--names", required=True)
 ap.add_argument("--size", type=int, default=176)
 ap.add_argument("--tol", type=int, default=40, help="바탕으로 볼 색 차이")
 ap.add_argument("--lo", type=int, default=10, help="이 차이까지는 완전히 투명")
+ap.add_argument("--holes", action="store_true", help="물체 안쪽에 갇힌 바탕(고리의 구멍)도 지운다")
+ap.add_argument("--gray", action="store_true", help="색을 빼고 밝게: 게임에서 색을 입혀 쓰는 그림용")
 a = ap.parse_args()
 
 im = Image.open(a.src).convert("RGB")
@@ -30,7 +32,7 @@ for i, name in enumerate(names):
     dist = np.abs(cell - bg).max(axis=2)
     lab, _ = ndi.label(dist < a.tol)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
-    zone = np.isin(lab, edge[edge > 0])
+    zone = (dist < a.tol) if a.holes else np.isin(lab, edge[edge > 0])
     zone = ndi.binary_dilation(zone, iterations=1)                     # 가장자리 한 픽셀도 반투명 처리
     alpha = np.ones((h, w), np.float32)
     alpha[zone] = np.clip((dist[zone] - a.lo) / (a.tol - a.lo), 0, 1)
@@ -44,6 +46,10 @@ for i, name in enumerate(names):
     # 반투명 픽셀에서 바탕색 빼기
     aa = np.clip(alpha, 0.05, 1)[..., None]
     rgb = np.clip((cell - bg * (1 - aa)) / aa, 0, 255)
+    if a.gray:
+        lum = rgb @ np.array([0.299, 0.587, 0.114], np.float32)
+        hi = np.percentile(lum[alpha > 0.5], 92)
+        rgb = np.repeat(np.clip(lum / hi * 245, 0, 255)[..., None], 3, axis=2)
     out = Image.fromarray(np.dstack([rgb, alpha[..., None] * 255]).astype(np.uint8), "RGBA")
     ys, xs = np.where(alpha > 0.04)
     box = (xs.min(), ys.min(), xs.max() + 1, ys.max() + 1)

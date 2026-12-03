@@ -770,11 +770,76 @@ table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
 #btn-ult.ready { background: url("assets/ui/kit/disc.webp") center / 109% 109% no-repeat; }
 #btn-ult .gauge { background: rgba(248, 166, 58, 0.55); }
 
+/* ---------- 레벨·체력 표시: 막대 앞에 클레이 하트와 날개 ---------- */
+.lv-badge { box-shadow: none; filter: drop-shadow(0 4px 0 rgba(60, 30, 5, 0.45)); }
+.bars { margin-left: 12px; }
+.bar::after {
+  content: ""; position: absolute; z-index: 3; left: -22px; top: 50%; width: 34px; height: 34px; transform: translateY(-50%);
+  background: url("assets/ui/icons/hp.webp") center / contain no-repeat; filter: drop-shadow(0 2px 0 rgba(60, 30, 5, 0.5));
+}
+.bar.fly::after { left: -18px; width: 26px; height: 26px; background-image: url("assets/fx/wing.webp"); }
+.bar.fly .tag { color: #fff3d6; font-weight: 800; text-shadow: 0 2px 0 rgba(60, 30, 5, 0.8); }
+
+/* ---------- 레벨업 제목: 클레이 이름판 ---------- */
+.lvup-title {
+  display: inline-block; padding: 6px 40px 8px; color: #4a2d14; text-shadow: 0 1px 0 rgba(255, 245, 220, 0.7);
+  border: 2px solid transparent; border-image: url("assets/ui/kit/plate.webp") 44 50 44 50 fill / 26px 30px stretch;
+  filter: drop-shadow(0 6px 0 rgba(30, 15, 5, 0.4));
+}
+.lvup-sub { color: #fff3d6; font-weight: 700; text-shadow: 0 2px 0 rgba(60, 30, 5, 0.8), 0 0 10px rgba(30, 15, 5, 0.6); }
+.card { min-height: 0; gap: 6px; }
+.card .ic { width: 124px; height: 124px; }
+.card .nm { margin-top: 2px; }
+.card .lv { font-size: 17px; padding: 2px 14px; white-space: nowrap; }
+
+/* ---------- 화면 전환: 창이 말랑하게 튀어나온다 ---------- */
+@keyframes clayPop {
+  0% { opacity: 0; transform: translateY(18px) scale(0.86); }
+  60% { opacity: 1; transform: translateY(-3px) scale(1.035); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes clayFade { from { opacity: 0; } }
+@keyframes clayBob { from { transform: translateY(0) scale(1.06, 0.94); } to { transform: translateY(-22px) scale(0.97, 1.04); } }
+.screen.dim:not(.hidden) { animation: clayFade 0.2s ease-out backwards; }
+.screen:not(.hidden) > .panel, .screen:not(.hidden) .lvup-title { animation: clayPop 0.32s cubic-bezier(0.25, 0.9, 0.35, 1) backwards; }
+.screen:not(.hidden) .card { animation: clayPop 0.34s cubic-bezier(0.25, 0.9, 0.35, 1) backwards; animation-delay: 0.08s; }
+.screen:not(.hidden) .card:nth-child(2) { animation-delay: 0.15s; }
+.screen:not(.hidden) .card:nth-child(3) { animation-delay: 0.22s; }
+
+/* 불러오는 화면: 타이틀 그림 위에 통통 튀는 룬 조각과 이름판 */
+#screen-loading, #screen-prep {
+  background: linear-gradient(rgba(34, 22, 16, 0.5), rgba(34, 22, 16, 0.72)), #6b4a3a url("assets/ui/title-wide.jpg") center / cover no-repeat;
+}
+#screen-prep { animation: clayFade 0.25s ease-out backwards; }
+.loading {
+  position: relative; margin-top: 110px; padding: 10px 34px 12px; opacity: 1; color: #4a2d14; font-size: 22px; font-weight: 800;
+  border: 2px solid transparent; border-image: url("assets/ui/kit/plate.webp") 44 50 44 50 fill / 24px 27px stretch;
+  filter: drop-shadow(0 6px 0 rgba(30, 15, 5, 0.4));
+}
+.loading::before {
+  content: ""; position: absolute; left: 50%; bottom: calc(100% + 16px); width: 104px; height: 104px; margin-left: -52px;
+  background: url("assets/ui/icons/shard.webp") center / contain no-repeat; transform-origin: 50% 100%;
+  animation: clayBob 0.5s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+.loading::after {
+  content: ""; position: absolute; left: 50%; bottom: calc(100% + 6px); width: 70px; height: 14px; margin-left: -35px;
+  border-radius: 50%; background: rgba(30, 15, 5, 0.35);
+}
+
+/* 거인 등장 때 위아래 띠 */
+#letterbox div { background: #3a2415; }
+#letterbox .lb-top { border-bottom: 5px solid var(--k-rim); box-shadow: 0 3px 0 var(--k-rim-d); }
+#letterbox .lb-bot { border-top: 5px solid var(--k-rim); box-shadow: 0 -3px 0 var(--k-rim-d); }
+#letterbox:not(.on) div { border-width: 0; box-shadow: none; }
+
 /* ---------- 화면 크기별 ---------- */
+@media (orientation: portrait) {
+  #screen-loading, #screen-prep { background-image: linear-gradient(rgba(34, 22, 16, 0.5), rgba(34, 22, 16, 0.72)), url("assets/ui/title-tall.jpg"); }
+}
 @media (max-height: 700px) {
+  .card .ic { width: 96px; height: 96px; }
   .al-ic { width: 84px; height: 84px; }
   .stage-card { min-height: 230px; }
-  .card .ic { width: 72px; height: 72px; }
 }
 @media (max-height: 500px), (max-width: 600px) {
   .panel { border-width: 11px; border-radius: 18px; border-image-width: 35px 22px 22px 38px; box-shadow: 0 5px 0 -1px var(--k-rim-d), 0 12px 22px rgba(30, 15, 5, 0.4); }
@@ -787,8 +852,15 @@ table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
   .al-buy { min-height: 44px; font-size: 15px; }
   .al-buy small { font-size: 14px; }
   .card { border-width: 11px; border-image-width: 38px 24px 26px 37px; padding: 4px 4px 6px; }
-  .card .ic { width: 56px; height: 56px; }
+  .card .ic { width: 76px; height: 76px; }
+  .card .lv { font-size: 14px; padding: 1px 10px; }
+  .lvup-title { padding: 3px 28px 5px; border-image-width: 20px 23px; }
+  .loading { margin-top: 84px; font-size: 18px; padding: 7px 24px 9px; }
+  .loading::before { width: 80px; height: 80px; margin-left: -40px; }
   .bar.hp { height: 16px; margin: 9px 8px 7px; }
+  .bars { margin-left: 10px; }
+  .bar::after { left: -18px; width: 27px; height: 27px; }
+  .bar.fly::after { left: -15px; width: 21px; height: 21px; }
   .bar.hp span { font-size: 12px; }
   .bar::before { border-image-width: 0 18px; }
   .bar.fly { height: 9px; margin: 3px 5px 4px; }
@@ -800,6 +872,7 @@ table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
 }
 /* 휴대폰 가로: 스테이지 그림은 카드 위쪽의 낮은 띠로 */
 @media (max-height: 500px) {
+  .card { min-width: 150px; }
   .sc-bg { flex: 0 0 46px; min-height: 0; }
   .sc-body { padding: 4px 6px 2px; }
   .sc-num { display: none; }
@@ -812,7 +885,12 @@ table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
   .sc-bg { flex: 1 1 96px; min-height: 90px; }
   .altar-list { grid-template-columns: 1fr 1fr; }
   .al-ic { width: 84px; height: 84px; }
+  .card { grid-template-columns: 76px 1fr; padding: 6px 10px 8px; }
+  .card .ic { grid-row: 1 / span 2; width: 76px; height: 76px; }
+  .card .nm { align-self: end; margin: 0; }
+  .card .lv { align-self: start; justify-self: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   button.big, .menu button, .row button, .actions button, .story-item, .stage-card, .al-buy, .card { transition: none; }
+  .screen:not(.hidden), .screen:not(.hidden) > .panel, .screen:not(.hidden) .lvup-title, .screen:not(.hidden) .card, .loading::before { animation: none; }
 }

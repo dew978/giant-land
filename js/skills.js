@@ -23,7 +23,14 @@ export function createSkills(G) {
     }
     G.world.ring(x, 0.15, z, 0.5, radius, big ? 0.5 : 0.4, 0xffb347);
     G.world.ring(x, 0.25, z, 0.3, radius * 0.7, big ? 0.35 : 0.3, 0xffffff);
-    G.world.flash(x, 0.8, z, 0.5, radius * 0.45, 0.25);
+    // 그려 넣은 임팩트: 땅 갈라짐 + 충돌 별 + 바깥으로 퍼지는 먼지 구름
+    G.world.crack(x, z, radius * (big ? 0.5 : 0.45), big ? 2.4 : 1.6);
+    G.world.burst('star', x, big ? 1.6 : 1.1, z, radius * 0.2, radius * (big ? 0.75 : 0.6), big ? 0.38 : 0.3);
+    const nd = big ? 10 : 6;
+    for (let k = 0; k < nd; k++) {
+      const a = (k / nd) * Math.PI * 2 + Math.random() * 0.5, sp = radius * (big ? 1.5 : 1.3);
+      G.world.burst('dust', x + Math.cos(a) * radius * 0.25, 0.7, z + Math.sin(a) * radius * 0.25, big ? 1.4 : 1, big ? 3.6 : 2.4, 0.55 + Math.random() * 0.25, Math.cos(a) * sp, 1.6, Math.sin(a) * sp, (Math.random() - 0.5) * 3);
+    }
     G.world.debris(x, 0.3, z, 0x8a8f86, big ? 22 : 12, big ? 9 : 6, big ? 1.4 : 1);
     G.audio.play('slam');
     G.hitstop(big ? 0.1 : 0.06);
