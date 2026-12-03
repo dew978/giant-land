@@ -560,11 +560,11 @@
    색·테두리·그림자만 바꾸고 크기는 위의 규칙을 그대로 쓴다. (게임 중 문제 창의 클레이 테마는 맨 아래에 있다) */
 .gq-select, .gq-ask {
   --gq-text: #4a2d14;
-  --gq-muted: #8d6b48;
-  --clay-cream: #fdf4df;
-  --clay-paper: #fffaf0;
-  --clay-sand: #f2e1bb;
-  --clay-sand-d: #dcc391;
+  --gq-muted: #7a5530;
+  --clay-cream: #f5d2a1;
+  --clay-paper: #fdebc9;
+  --clay-sand: #ecc58d;
+  --clay-sand-d: #d5a262;
   --clay-orange: #f4a53c;
   --clay-orange-d: #c7711d;
   --clay-teal: #2f948a;
@@ -584,20 +584,6 @@
 }
 .gq-select .gq-subjects { scrollbar-color: var(--clay-sand-d) transparent; }
 .gq-select button:focus-visible { outline-color: var(--clay-teal); }
-/* 판 위에 얹힌 이끼 덩이 */
-.gq-select .gq-select-card::before, .gq-select .gq-select-card::after {
-  content: ""; position: absolute; top: -30px; width: 136px; height: 42px; pointer-events: none;
-  background:
-    radial-gradient(circle at 20px 26px, #90c146 0 15px, transparent 16px),
-    radial-gradient(circle at 47px 19px, #7db03a 0 18px, transparent 19px),
-    radial-gradient(circle at 76px 25px, #96c84e 0 14px, transparent 15px),
-    radial-gradient(circle at 100px 29px, #7db03a 0 11px, transparent 12px),
-    radial-gradient(circle at 120px 32px, #90c146 0 8px, transparent 9px);
-  filter: drop-shadow(0 3px 0 var(--clay-moss-d));
-}
-.gq-select .gq-select-card::before { left: 26px; }
-.gq-select .gq-select-card::after { right: 30px; transform: scaleX(-1) scale(0.72); transform-origin: center bottom; }
-
 .gq-select .gq-select-head { border-bottom: 3px dotted var(--clay-sand-d); border-radius: 25px 25px 0 0; }
 .gq-select .gq-select-title { color: var(--clay-ink); letter-spacing: -0.5px; }
 .gq-select .gq-select-desc, .gq-select .gq-seg-label { color: var(--gq-muted); }
@@ -731,4 +717,45 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gq-ask .gq-choice, .gq-ask .gq-key { transition: none; }
+}
+
+/* ---------- 클레이 그림 입히기 ----------
+   판·버튼·칸은 시안 화풍으로 그린 그림(assets/ui/kit)을 아홉 조각으로 늘여 쓴다. 게임 화면(style.css)과 같은 그림. */
+.gq-select .gq-card.gq-select-card, .gq-ask .gq-card {
+  background: none; border: 14px solid transparent; border-radius: 22px;
+  border-image: url("../../assets/ui/kit/panel.webp") 110 70 70 120 fill / 46px 29px 29px 50px stretch;
+  box-shadow: 0 7px 0 -1px #b3570b, 0 22px 40px rgba(30, 15, 5, 0.45);
+}
+.gq-select .gq-card.gq-select-card { overflow: hidden; }
+.gq-select .gq-select-head { border-radius: 0; border-bottom-color: rgba(150, 95, 35, 0.4); }
+.gq-select .gq-select-foot { border-radius: 0; background: rgba(160, 110, 50, 0.16); box-shadow: none; border-top: 3px dotted rgba(150, 95, 35, 0.4); }
+.gq-select .gq-seg, .gq-select .gq-tabs { background: rgba(160, 110, 50, 0.22); }
+.gq-select .gq-btn, .gq-ask .gq-btn {
+  background: none; border: 2px solid transparent; border-radius: 26px; color: #3a1f06;
+  border-image: url("../../assets/ui/kit/btn-pri.webp") 62 84 62 84 fill / 27px 36px stretch;
+  box-shadow: 0 4px 0 -1px #b3570b, 0 8px 12px rgba(30, 15, 5, 0.22);
+}
+.gq-select .gq-ghost { color: var(--clay-ink); border-image-source: url("../../assets/ui/kit/btn.webp"); }
+.gq-select .gq-btn:active:not(:disabled), .gq-ask .gq-btn:active:not(:disabled) { background: none; transform: translateY(3px); border-image-source: url("../../assets/ui/kit/btn-down.webp"); box-shadow: 0 1px 0 -1px #b3570b; }
+.gq-select .gq-primary:disabled, .gq-ask .gq-primary:disabled { background: none; color: #8a6d48; border-image-source: url("../../assets/ui/kit/btn.webp"); box-shadow: none; opacity: 0.6; }
+
+/* 단원 버튼·보기·숫자판: 모래색 테두리의 점토 칸 */
+.gq-select .gq-chip, .gq-ask .gq-choice, .gq-ask .gq-key {
+  background: none; border: 3px solid transparent; border-radius: 18px;
+  border-image: url("../../assets/ui/kit/slot.webp") 56 fill / 20px stretch;
+  box-shadow: 0 4px 0 -1px #a9743a;
+}
+.gq-select .gq-chip:active, .gq-ask .gq-choice:active:not(:disabled), .gq-ask .gq-choice.gq-press, .gq-ask .gq-key:active:not(:disabled) { background: none; transform: translateY(3px); box-shadow: 0 1px 0 -1px #a9743a; filter: brightness(0.95); }
+@media (hover: hover) {
+  .gq-select .gq-chip:hover, .gq-ask .gq-choice:hover:not(:disabled) { filter: brightness(1.05); box-shadow: 0 4px 0 -1px #a9743a; }
+}
+/* 고른 단원·정답·오답은 색 점토로 (그림 테두리를 끈다) */
+.gq-select .gq-chip[aria-pressed="true"] { border-image: none; background: #e6f1c4; border-color: var(--clay-moss); box-shadow: 0 4px 0 var(--clay-moss-d); }
+.gq-ask .gq-choice.gq-correct { border-image: none; background: #e6f1c4; border-color: var(--clay-moss); box-shadow: 0 4px 0 var(--clay-moss-d); }
+.gq-ask .gq-choice.gq-picked-wrong { border-image: none; background: #fbd9cf; border-color: #e0664f; box-shadow: 0 4px 0 #b8432f; }
+.gq-ask .gq-key-ok { color: #3a1f06; border-image: url("../../assets/ui/kit/btn-pri.webp") 62 84 62 84 fill / 27px 36px stretch; box-shadow: 0 4px 0 -1px #b3570b; }
+.gq-ask .gq-key-ok:active:not(:disabled) { background: none; border-image-source: url("../../assets/ui/kit/btn-down.webp"); }
+.gq-ask .gq-feedback { background: rgba(160, 110, 50, 0.2); }
+@media (max-height: 500px), (max-width: 600px) {
+  .gq-select .gq-card.gq-select-card, .gq-ask .gq-card { border-width: 11px; border-radius: 18px; border-image-width: 35px 22px 22px 38px; box-shadow: 0 5px 0 -1px #b3570b, 0 12px 22px rgba(30, 15, 5, 0.4); }
 }

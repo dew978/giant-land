@@ -56,12 +56,15 @@
 }
 .gs-skip {
   flex: none; min-width: 44px; min-height: 44px; padding: 0 18px; border-radius: 999px;
-  font: inherit; font-size: 17px; font-weight: 800; color: var(--gs-text); cursor: pointer;
-  background: rgba(8, 30, 34, 0.85); border: 2px solid #2b5c59;
+  font: inherit; font-size: 17px; font-weight: 800; color: #4a2d14; cursor: pointer;
+  /* 클레이 버튼 그림 (게임 안 버튼과 같은 그림) */
+  background: none; border: 2px solid transparent;
+  border-image: url("assets/ui/kit/btn.webp") 62 84 62 84 fill / 24px 32px stretch;
+  box-shadow: 0 4px 0 -1px #b3570b, 0 8px 12px rgba(0, 0, 0, 0.35);
   touch-action: manipulation; -webkit-user-select: none; user-select: none;
 }
-.gs-skip:hover { border-color: #ffb347; }
-.gs-skip:active { transform: scale(0.96); }
+.gs-skip:hover { filter: brightness(1.06); }
+.gs-skip:active { transform: translateY(3px); border-image-source: url("assets/ui/kit/btn-down.webp"); box-shadow: 0 1px 0 -1px #b3570b; }
 .gs-skip:focus-visible { outline: 3px solid #ffcf7a; outline-offset: 2px; }
 
 /* ---------- 지면: 그림 칸 + 말풍선 ---------- */

@@ -200,7 +200,7 @@ export function createHud(G) {
       $('screen-cards').querySelector('.lvup-title').textContent = `레벨 ${G.player.level} 달성!`;
       box.innerHTML = cards.map((c, i) => `
         <button class="card ${c.isNew ? 'new' : ''}" data-i="${i}">
-          <div class="ic">${iconSVG(c.icon)}</div>
+          <div class="ic"><img src="assets/ui/icons/${esc(c.icon)}.webp" alt="" draggable="false" onerror="this.remove()">${iconSVG(c.icon)}</div>
           <div class="nm">${esc(c.name)}</div>
           <div class="lv">${c.kind === 'heal' ? '회복' : c.isNew ? '새 힘!' : `Lv.${c.level - 1} → Lv.${c.level}`}</div>
           <div class="ds">${esc(c.desc)}</div>
@@ -292,9 +292,6 @@ export function createHud(G) {
         <span class="sc-body">
           <span class="sc-num">스테이지 ${s.id}</span>
           <span class="sc-name">${esc(s.name)}</span>
-          <span class="sc-sub">${esc(s.sub)}</span>
-          <span class="sc-giant">거인 · ${esc(s.giant)}</span>
-          <span class="sc-tip">${esc(s.tip)}</span>
           ${best ? `<span class="sc-best">${esc(best)}</span>` : ''}
           ${state}
         </span>
@@ -310,14 +307,12 @@ export function createHud(G) {
     box.innerHTML = upgrades.map((u) => {
       const lv = meta.level(u.id), max = meta.maxLevel(u.id), c = meta.cost(u.id), isMax = c === null;
       const can = !isMax && meta.shards >= c;
-      const pips = Array.from({ length: max }, (_, i) => `<i class="${i < lv ? 'on' : ''}"></i>`).join('');
-      return `<div class="altar-row ${isMax ? 'max' : ''}">
-        <div class="al-ic" aria-hidden="true">${esc(u.icon)}</div>
+      // 카드 하나: 클레이 그림 · 이름 · 단계 · 강화 버튼 (그림이 없으면 글자 기호가 보인다)
+      return `<div class="altar-row ${isMax ? 'max' : ''}" title="${esc(u.desc)}">
+        <div class="al-ic" aria-hidden="true"><img src="assets/ui/altar/${esc(u.id)}.webp" alt="" width="176" height="176" draggable="false" onerror="this.remove()"><span>${esc(u.icon)}</span></div>
         <div class="al-info">
-          <div class="al-name">${esc(u.name)} <span class="al-lv">${lv} / ${max}단계</span></div>
-          <div class="al-desc">${esc(u.desc)}</div>
-          <div class="al-now">지금: ${lv ? esc(meta.effectText(u.id)) : '아직 없음'}</div>
-          <div class="al-pips" aria-hidden="true">${pips}</div>
+          <div class="al-name">${esc(u.name)}</div>
+          <div class="al-lv">${lv} / ${max}단계</div>
         </div>
         <button class="al-buy ${can ? 'amber' : ''}" data-id="${u.id}" ${can ? '' : 'disabled'}>
           ${isMax ? '최고 단계' : `강화<small><b class="shard-ic" aria-hidden="true">❖</b> ${c}</small>`}

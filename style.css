@@ -575,91 +575,244 @@ kbd { background: rgba(255, 255, 255, 0.12); border-radius: 5px; padding: 1px 6p
   .toast, #btn-ult.ready, .rage { animation: none; }
 }
 
-/* ---------- 스테이지 지도: 클레이 테마 ----------
-   타이틀·단원 선택 화면과 같은 점토판. 스테이지 카드는 위에 그림, 아래에 흰 점토 바탕의 글. */
+/* ==================== 클레이 UI ====================
+   판·버튼·카드·막대·조이스틱은 시안 화풍으로 그린 그림(assets/ui/kit, GPT 이미지 → sprite-gen ui-kit 으로 자름)을
+   border-image(아홉 조각 늘이기)로 입힌다. 아이콘은 assets/ui/icons, 제단 그림은 assets/ui/altar.
+   위쪽 규칙의 크기·배치는 그대로 쓰고, 여기서는 겉모습만 바꾼다. */
+:root {
+  --k-face: #f5d2a1; --k-paper: #fdebc9; --k-sand: #ecc58d; --k-sand-d: #d5a262; --k-rim: #e77914; --k-rim-d: #b3570b;
+  --k-ink: #4a2d14; --k-muted: #7a5530; --k-teal: #2f948a; --k-teal-d: #1c5f5a; --k-moss: #86b83f; --k-moss-d: #5a8426; --k-red: #c8412b;
+}
+.screen.dim { background: rgba(34, 22, 16, 0.6); }
+#screen-howto, #screen-settings { background: rgba(34, 22, 16, 0.84); }
 #screen-map { background: linear-gradient(rgba(70, 38, 44, 0.28), rgba(22, 28, 40, 0.52)); }
-.panel.map-panel {
-  --clay-cream: #fdf4df; --clay-paper: #fffaf0; --clay-sand: #f2e1bb; --clay-sand-d: #dcc391;
-  --clay-orange: #f4a53c; --clay-orange-d: #c7711d; --clay-teal: #2f948a; --clay-teal-d: #1e6660;
-  --clay-moss: #86b83f; --clay-moss-d: #5f8c2b; --clay-ink: #4a2d14; --clay-muted: #8d6b48;
-  position: relative; background: var(--clay-cream); color: var(--clay-ink);
-  border: 5px solid var(--clay-orange); border-radius: 30px;
-  box-shadow: 0 9px 0 var(--clay-orange-d), 0 26px 44px rgba(40, 20, 10, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.75);
-  scrollbar-color: var(--clay-sand-d) transparent;
-}
-.map-panel h2 { color: var(--clay-ink); letter-spacing: -0.5px; }
-.map-panel .map-sel { color: var(--clay-ink); }
-.map-panel .map-sel .k { display: inline-block; padding: 2px 10px; margin-right: 6px; border-radius: 999px; background: var(--clay-teal); color: #fffdf5; font-size: 0.9em; }
-.map-panel .shards-pill { background: var(--clay-sand); border: 2px solid var(--clay-orange); color: var(--clay-ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5); }
-.map-panel .shards-pill b:last-child, .map-panel .shard-ic { color: var(--clay-orange-d); }
+#screen-altar { background: linear-gradient(rgba(60, 34, 30, 0.8), rgba(22, 24, 34, 0.88)); }
 
-.map-panel .stage-cards { padding-bottom: 6px; }
-.map-panel .stage-card {
-  justify-content: flex-start; background: var(--clay-paper); color: var(--clay-ink);
-  border: 4px solid var(--clay-sand-d); border-radius: 24px; box-shadow: 0 6px 0 var(--clay-sand-d);
-  transition: transform 0.08s, box-shadow 0.08s, border-color 0.1s;
+/* ---------- 판 (모든 팝업창) ---------- */
+.panel {
+  --ink: var(--k-ink); --muted: var(--k-muted); --amber-hi: #a84f08; --teal-hi: var(--k-teal-d); --line: var(--k-sand-d);
+  --card: var(--k-face); --card2: var(--k-face); --ctl: var(--k-paper); --ctl-line: var(--k-sand-d); --good: var(--k-moss-d); --bad: var(--k-red);
+  position: relative; color: var(--k-ink); background: none; border: 14px solid transparent; border-radius: 22px;
+  border-image: url("assets/ui/kit/panel.webp") 110 70 70 120 fill / 46px 29px 29px 50px stretch;
+  box-shadow: 0 7px 0 -1px var(--k-rim-d), 0 22px 40px rgba(30, 15, 5, 0.45);
+  scrollbar-color: var(--k-sand-d) transparent;
 }
-.map-panel .stage-card:hover:not(:disabled), .map-panel .stage-card:focus-visible { border-color: var(--clay-orange); box-shadow: 0 6px 0 var(--clay-orange-d); }
-.map-panel .stage-card:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 var(--clay-orange-d); }
-.map-panel .stage-card:disabled { color: #8a7758; background: #f3ead4; }
-.map-panel .sc-bg { position: relative; inset: auto; flex: 1 1 130px; min-height: 120px; border-bottom: 4px solid var(--clay-sand-d); }
-.map-panel .s1 .sc-bg { background: url("assets/ui/stage1.jpg") center / cover no-repeat, linear-gradient(165deg, #6c9a52, #2f5f3c); }
-.map-panel .s2 .sc-bg { background: url("assets/ui/stage2.jpg") center / cover no-repeat, linear-gradient(165deg, #b9e4f3, #5c9fc2); }
-.map-panel .s3 .sc-bg { background: url("assets/ui/stage3.jpg") center / cover no-repeat, linear-gradient(165deg, #ffb35c, #c9532a); }
-.map-panel .stage-card.locked .sc-bg { filter: grayscale(0.7) brightness(0.82); }
-.map-panel .sc-body { flex: none; }
-.map-panel .sc-num { color: var(--clay-orange-d); text-shadow: none; }
-.map-panel .sc-name { text-shadow: none; }
-.map-panel .sc-sub { color: var(--clay-muted); }
-.map-panel .sc-giant { color: var(--clay-teal-d); }
-.map-panel .sc-tip { color: #6b4a2a; }
-.map-panel .sc-best { color: var(--clay-moss-d); font-weight: 700; }
-.map-panel .locked .sc-num, .map-panel .locked .sc-giant, .map-panel .locked .sc-tip { color: inherit; }
-.map-panel .sc-state { border-radius: 14px; }
-.map-panel .sc-state.go { background: var(--clay-orange); color: #3a1f06; box-shadow: 0 4px 0 var(--clay-orange-d), inset 0 2px 0 rgba(255, 255, 255, 0.5); margin-bottom: 4px; }
-.map-panel .sc-state.lock { background: var(--clay-sand); color: var(--clay-muted); }
-.map-panel .sc-done { background: var(--clay-moss); color: #fff; box-shadow: 0 3px 0 var(--clay-moss-d); }
+.panel h2 { color: var(--k-ink); letter-spacing: -0.5px; }
+.panel h3 { color: var(--k-teal-d); }
+.panel .hint { text-shadow: none; }
+.panel button:focus-visible, .card:focus-visible, .act:focus-visible { outline: 4px solid var(--k-teal); outline-offset: 2px; }
 
-.map-panel .actions { background: linear-gradient(rgba(253, 244, 223, 0), var(--clay-cream) 16px); }
-.map-panel .actions button {
-  background: var(--clay-paper); color: #7a5a3a; border: 3px solid var(--clay-sand-d); border-radius: 18px;
-  box-shadow: 0 4px 0 var(--clay-sand-d); margin-bottom: 4px; transition: transform 0.08s, box-shadow 0.08s;
+/* ---------- 버튼 ---------- */
+button.big, .menu button, .row button, .actions button, .story-item {
+  color: var(--k-ink); background: none; border: 2px solid transparent; border-radius: 26px;
+  border-image: url("assets/ui/kit/btn.webp") 62 84 62 84 fill / 27px 36px stretch;
+  box-shadow: 0 4px 0 -1px var(--k-rim-d), 0 8px 12px rgba(30, 15, 5, 0.25);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.1s;
 }
-.map-panel .actions button:hover { border-color: var(--clay-orange); }
-.map-panel .actions button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--clay-sand-d); }
-.map-panel button:focus-visible { outline-color: var(--clay-teal); }
+button.amber, button.amber:hover { background: none; color: #3a1f06; border-image-source: url("assets/ui/kit/btn-pri.webp"); box-shadow: 0 4px 0 -1px var(--k-rim-d), 0 8px 12px rgba(30, 15, 5, 0.25); }
+@media (hover: hover) {
+  button.big:hover, .menu button:hover, .row button:hover, .actions button:hover, .story-item:hover { filter: brightness(1.06); }
+}
+button.big:active, .menu button:active, .row button:active, .actions button:active, .story-item:active {
+  transform: translateY(3px); border-image-source: url("assets/ui/kit/btn-down.webp"); box-shadow: 0 1px 0 -1px var(--k-rim-d), 0 3px 6px rgba(30, 15, 5, 0.25);
+}
+.story-item { padding: 10px 26px; }
 
-/* 넓은 화면: 판 위에 이끼 덩이를 얹는다 (판 밖으로 나가므로 스크롤이 필요 없는 크기에서만) */
-@media (min-width: 1101px) and (min-height: 721px) {
-  .panel.map-panel { overflow: visible; }
-  .map-panel .actions { border-radius: 0 0 25px 25px; }
-  .panel.map-panel::before, .panel.map-panel::after {
-    content: ""; position: absolute; top: -30px; width: 136px; height: 42px; pointer-events: none;
-    background:
-      radial-gradient(circle at 20px 26px, #90c146 0 15px, transparent 16px),
-      radial-gradient(circle at 47px 19px, #7db03a 0 18px, transparent 19px),
-      radial-gradient(circle at 76px 25px, #96c84e 0 14px, transparent 15px),
-      radial-gradient(circle at 100px 29px, #7db03a 0 11px, transparent 12px),
-      radial-gradient(circle at 120px 32px, #90c146 0 8px, transparent 9px);
-    filter: drop-shadow(0 3px 0 var(--clay-moss-d));
-  }
-  .panel.map-panel::before { left: 26px; }
-  .panel.map-panel::after { right: 30px; transform: scaleX(-1) scale(0.72); transform-origin: center bottom; }
+/* ---------- 룬 조각·자물쇠 그림 ---------- */
+.shard-ic { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.22em; overflow: hidden; white-space: nowrap; text-indent: -9em; background: url("assets/ui/icons/shard.webp") center / contain no-repeat; }
+.lock-ic { width: 22px; height: 24px; margin: 0; border-radius: 0; background: url("assets/ui/icons/lock.webp") center / contain no-repeat; }
+.lock-ic::before { display: none; }
+.shards-pill {
+  background: none; color: var(--k-ink); border: 2px solid transparent; padding: 7px 16px;
+  border-image: url("assets/ui/kit/plate.webp") 44 50 44 50 fill / 18px 20px stretch;
+}
+.shards-pill b:last-child { color: #a84f08; }
+
+/* ---------- 스테이지 지도 ---------- */
+.map-sel .k { display: inline-block; padding: 2px 10px; margin-right: 6px; border-radius: 999px; background: var(--k-teal); color: #fffdf5; font-size: 0.9em; }
+.stage-cards { padding-bottom: 6px; }
+.stage-card {
+  min-height: 270px; justify-content: flex-start; background: none; color: var(--k-ink);
+  border: 9px solid transparent; border-radius: 18px; border-image: url("assets/ui/kit/slot.webp") 56 fill / 24px stretch;
+  box-shadow: 0 5px 0 -1px #a9743a, 0 10px 14px rgba(30, 15, 5, 0.2);
+  transition: transform 0.08s, box-shadow 0.08s, filter 0.1s;
+}
+.stage-card:hover:not(:disabled), .stage-card:focus-visible { filter: brightness(1.05); transform: translateY(-2px); }
+.stage-card:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 -1px #a9743a; }
+.stage-card:disabled { color: #8a6d48; }
+.sc-bg { position: relative; inset: auto; flex: 1 1 130px; min-height: 120px; border-radius: 9px; }
+.s1 .sc-bg { background: url("assets/ui/stage1.jpg") center / cover no-repeat, linear-gradient(165deg, #6c9a52, #2f5f3c); }
+.s2 .sc-bg { background: url("assets/ui/stage2.jpg") center / cover no-repeat, linear-gradient(165deg, #b9e4f3, #5c9fc2); }
+.s3 .sc-bg { background: url("assets/ui/stage3.jpg") center / cover no-repeat, linear-gradient(165deg, #ffb35c, #c9532a); }
+.stage-card.locked .sc-bg { filter: grayscale(0.7) brightness(0.82); }
+.sc-body { flex: none; padding: 10px 8px 6px; text-align: center; }
+.sc-num { color: #a84f08; text-shadow: none; }
+.sc-name { text-shadow: none; }
+.sc-best { color: var(--k-moss-d); font-weight: 700; }
+.locked .sc-num { color: inherit; }
+.sc-state.go {
+  background: none; color: #3a1f06; border: 2px solid transparent; border-radius: 22px; margin-bottom: 4px;
+  border-image: url("assets/ui/kit/btn-pri.webp") 62 84 62 84 fill / 24px 32px stretch; box-shadow: 0 3px 0 -1px var(--k-rim-d);
+}
+.sc-state.lock { background: rgba(160, 110, 50, 0.2); color: var(--k-muted); border-radius: 14px; }
+.sc-done { background: var(--k-moss); color: #fff; box-shadow: 0 3px 0 var(--k-moss-d); }
+
+/* ---------- 룬 제단 ---------- */
+.panel.altar-panel { width: 940px; }
+.altar-list { grid-template-columns: repeat(4, 1fr); gap: 12px; padding-bottom: 6px; }
+.altar-row {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 6px 6px; text-align: center; background: none;
+  border: 9px solid transparent; border-radius: 18px; border-image: url("assets/ui/kit/slot.webp") 56 fill / 24px stretch;
+  box-shadow: 0 5px 0 -1px #a9743a, 0 10px 14px rgba(30, 15, 5, 0.18);
+}
+.al-ic { width: 108px; height: 108px; border: 0; border-radius: 0; background: none; font-size: 40px; color: #a84f08; }
+.al-ic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(110, 65, 20, 0.25)); pointer-events: none; }
+.al-ic img + span { display: none; }
+.al-name { font-size: 19px; line-height: 1.2; }
+.al-lv { display: inline-block; margin: 4px 0 0; padding: 2px 12px; border-radius: 999px; background: rgba(160, 110, 50, 0.22); color: #a84f08; font-size: 15px; }
+.al-buy {
+  flex-direction: row; gap: 8px; width: 100%; min-width: 0; min-height: 54px; margin: 2px 0 4px; color: var(--k-ink); background: none;
+  border: 2px solid transparent; border-radius: 22px; border-image: url("assets/ui/kit/btn.webp") 62 84 62 84 fill / 24px 32px stretch;
+  box-shadow: 0 3px 0 -1px var(--k-rim-d); transition: transform 0.08s, box-shadow 0.08s;
+}
+.al-buy small { font-size: 16px; }
+.al-buy.amber { color: #3a1f06; border-image-source: url("assets/ui/kit/btn-pri.webp"); }
+.al-buy.amber:active { transform: translateY(3px); border-image-source: url("assets/ui/kit/btn-down.webp"); box-shadow: none; }
+.al-buy:disabled { opacity: 0.6; }
+.altar-row.max .al-lv { background: var(--k-moss); color: #fff; }
+.altar-row.max .al-buy { opacity: 1; border-image: none; box-shadow: none; color: var(--k-moss-d); background: none; font-size: 16px; }
+
+/* ---------- 레벨업 카드 ---------- */
+.card {
+  padding: 8px 6px 10px; color: var(--k-ink); background: none; border: 13px solid transparent; border-radius: 20px;
+  border-image: url("assets/ui/kit/card.webp") 105 64 70 100 fill / 47px 29px 32px 45px stretch;
+  box-shadow: 0 6px 0 -1px var(--k-rim-d), 0 16px 26px rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s, filter 0.1s;
+}
+.card:hover, .card:focus { transform: translateY(-5px); filter: brightness(1.05); }
+.card:active { transform: translateY(2px); }
+.card .ic { width: 88px; height: 88px; border: 0; border-radius: 0; background: none; color: #a84f08; }
+.card .ic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 4px 0 rgba(110, 65, 20, 0.25)); pointer-events: none; }
+.card .ic img + svg { display: none; }
+.card .lv { display: inline-block; padding: 1px 12px; border-radius: 999px; background: rgba(160, 110, 50, 0.22); color: #a84f08; }
+.card.new .lv { background: var(--k-teal); color: #fffdf5; }
+.card .key { color: var(--k-muted); }
+
+/* ---------- 결과·멈춤·놀이 방법·설정 ---------- */
+.stat, .wrong-item, .shard-table { background: var(--k-paper); box-shadow: inset 0 2px 0 rgba(150, 100, 40, 0.14); }
+.stat .v { color: #a84f08; }
+.unit-row .ubar { background: rgba(160, 110, 50, 0.28); }
+.unit-row .ubar div { background: linear-gradient(90deg, #2f948a, #4cc2b4); }
+.sh-row.total { border-top-color: var(--k-sand-d); }
+.build span { background: var(--k-paper); }
+.build span.info { background: #ffdf9f; color: #8a4306; }
+table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
+.panel kbd { background: rgba(160, 110, 50, 0.28); }
+.set-row { border-bottom-color: rgba(120, 75, 25, 0.22); }
+.set-row input[type=checkbox] { background: var(--k-sand); border-color: var(--k-sand-d); }
+.set-row input[type=checkbox]::after { background: #fff8ea; box-shadow: 0 2px 0 rgba(120, 75, 25, 0.3); }
+.set-row input[type=checkbox]:checked { background: #f8a63a; border-color: var(--k-rim-d); }
+.set-row input[type=checkbox]:checked::after { background: #fff8ea; }
+.set-row input[type=range]::-webkit-slider-runnable-track { background: var(--k-sand); border-color: var(--k-sand-d); }
+.set-row input[type=range]::-moz-range-track { background: var(--k-sand); border-color: var(--k-sand-d); }
+.set-row input[type=range]::-webkit-slider-thumb { width: 36px; height: 36px; margin-top: -14px; border: 0; background: url("assets/ui/kit/joy-knob.webp") center / 110% 110% no-repeat; }
+.set-row input[type=range]::-moz-range-thumb { width: 34px; height: 34px; border: 0; background: url("assets/ui/kit/joy-knob.webp") center / 110% 110% no-repeat; }
+.set-row input:focus-visible { outline-color: var(--k-teal); }
+
+/* ---------- 게임 화면: 레벨·체력·시간·미니맵 ---------- */
+.lv-badge { border: 0; color: var(--k-ink); background: url("assets/ui/kit/disc.webp") center / 109% 109% no-repeat; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35); }
+.lv-label { opacity: 0.8; }
+.bar { overflow: visible; border: 0; background: none; border-radius: 999px; }
+.bar::before {
+  content: ""; position: absolute; inset: -60% -4.5% -51% -4.5%; z-index: 0; border: 0 solid transparent;
+  border-image: url("assets/ui/kit/bar.webp") 0 62 fill / 0 20px stretch; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+.bar.hp { height: 18px; margin: 10px 10px 8px; }
+.bar.fly { height: 10px; margin: 4px 7px 5px; border-width: 0; }
+.bar.fly::before { border-image-width: 0 11px; }
+.bar .fill { z-index: 1; border: 0 solid transparent; border-radius: 999px; }
+.bar.hp .fill { background: none; border-image: url("assets/ui/kit/fill-hp.webp") 0 30 fill / 0 8px stretch; }
+.bar.fly .fill { background: none; border-image: url("assets/ui/kit/fill-xp.webp") 0 30 fill / 0 5px stretch; }
+.bar.hp span { z-index: 2; font-size: 13px; font-weight: 800; text-shadow: 0 1px 2px rgba(60, 10, 0, 0.9), 0 0 3px rgba(60, 10, 0, 0.7); }
+.gname { color: #ffd08a; }
+.gbar { background: #6b4020; border: 3px solid var(--k-rim); border-radius: 12px; box-shadow: 0 3px 0 var(--k-rim-d), 0 5px 8px rgba(0, 0, 0, 0.3); height: 22px; }
+.gbar .fill { background: linear-gradient(#ffc45e, #f08a1e); }
+.gbar i { background: #4a2d14; }
+#hud-buff { color: var(--k-ink); background: var(--k-face); border: 3px solid var(--k-rim); border-radius: 14px; box-shadow: 0 3px 0 var(--k-rim-d); }
+#minimap { border: 4px solid var(--k-rim); box-shadow: 0 3px 0 var(--k-rim-d), 0 6px 10px rgba(0, 0, 0, 0.3); }
+.round-btn { border: 0; background: url("assets/ui/kit/disc.webp") center / 109% 109% no-repeat; box-shadow: 0 4px 8px rgba(0, 0, 0, 0.35); }
+.round-btn:active { transform: scale(0.93); filter: brightness(0.92); }
+.pause-ic { border-left-color: var(--k-ink); border-right-color: var(--k-ink); }
+#hud-xp { height: 12px; background: rgba(74, 45, 20, 0.8); border-top: 2px solid var(--k-rim); }
+#hud-xp .fill { background: linear-gradient(#4fd6cf, #11abaf); box-shadow: none; border-radius: 0 6px 6px 0; }
+.toast {
+  padding: 12px 26px; color: var(--k-ink); background: none; text-shadow: none; border: 2px solid transparent;
+  border-image: url("assets/ui/kit/plate.webp") 44 50 44 50 fill / 20px 23px stretch; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.35));
+}
+.toast.big { padding: 16px 34px; color: #a84f08; }
+.toast.good { color: var(--k-teal-d); }
+.toast.bad { color: var(--k-red); }
+#look-hint { color: var(--k-ink); background: var(--k-face); border: 3px solid var(--k-rim); box-shadow: 0 3px 0 var(--k-rim-d); }
+
+/* ---------- 게임 화면: 조이스틱·행동 버튼 ---------- */
+#joy { border: 0; background: url("assets/ui/kit/joy-base.webp") center / 110% 110% no-repeat; opacity: 0.9; }
+#joy-knob { background: url("assets/ui/kit/joy-knob.webp") center / 110% 110% no-repeat; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); }
+.act { border: 0; color: var(--k-ink); background: url("assets/ui/kit/disc.webp") center / 109% 109% no-repeat; box-shadow: 0 5px 9px rgba(0, 0, 0, 0.35); }
+.act::before { content: ""; position: relative; z-index: 2; flex: none; width: 56%; height: 50%; background: center / contain no-repeat; pointer-events: none; }
+#btn-jump::before { background-image: url("assets/ui/icons/jump.webp"); }
+#btn-dash::before { background-image: url("assets/ui/icons/dash.webp"); }
+#btn-skill::before { background-image: url("assets/ui/icons/dive.webp"); }
+#btn-ult::before { background-image: url("assets/ui/icons/storm.webp"); }
+.act b { font-size: 14px; line-height: 1.1; text-shadow: 0 1px 0 rgba(255, 250, 235, 0.7); }
+.act kbd { font-size: 11px; line-height: 1.1; text-shadow: none; color: var(--k-muted); }
+.act .cd { background: conic-gradient(rgba(40, 20, 5, 0.62) calc(var(--cd, 0) * 1turn), transparent 0); }
+.act.down { transform: scale(0.92); filter: brightness(0.9); }
+#btn-ult.ready { background: url("assets/ui/kit/disc.webp") center / 109% 109% no-repeat; }
+#btn-ult .gauge { background: rgba(248, 166, 58, 0.55); }
+
+/* ---------- 화면 크기별 ---------- */
+@media (max-height: 700px) {
+  .al-ic { width: 84px; height: 84px; }
+  .stage-card { min-height: 230px; }
+  .card .ic { width: 72px; height: 72px; }
 }
 @media (max-height: 500px), (max-width: 600px) {
-  .panel.map-panel { border-width: 4px; border-radius: 22px; box-shadow: 0 5px 0 var(--clay-orange-d), 0 14px 26px rgba(40, 20, 10, 0.4); }
-  .map-panel .stage-card { border-width: 3px; border-radius: 18px; box-shadow: 0 4px 0 var(--clay-sand-d); }
-  .map-panel .sc-bg { border-bottom-width: 3px; }
+  .panel { border-width: 11px; border-radius: 18px; border-image-width: 35px 22px 22px 38px; box-shadow: 0 5px 0 -1px var(--k-rim-d), 0 12px 22px rgba(30, 15, 5, 0.4); }
+  .stage-card { min-height: 0; border-width: 8px; border-image-width: 20px; }
+  .altar-list { gap: 8px; }
+  .altar-row { grid-template-columns: none; gap: 3px; padding: 4px 4px 4px; border-width: 8px; border-image-width: 20px; }
+  .al-ic { width: 66px; height: 66px; font-size: 28px; }
+  .al-name { font-size: 16px; }
+  .al-lv { font-size: 13px; margin-top: 2px; padding: 1px 10px; }
+  .al-buy { min-height: 44px; font-size: 15px; }
+  .al-buy small { font-size: 14px; }
+  .card { border-width: 11px; border-image-width: 38px 24px 26px 37px; padding: 4px 4px 6px; }
+  .card .ic { width: 56px; height: 56px; }
+  .bar.hp { height: 16px; margin: 9px 8px 7px; }
+  .bar.hp span { font-size: 12px; }
+  .bar::before { border-image-width: 0 18px; }
+  .bar.fly { height: 9px; margin: 3px 5px 4px; }
+  .bar.fly::before { border-image-width: 0 10px; }
+  .gbar { height: 18px; border-width: 2px; }
+  .act b { font-size: 12px; }
+  .toast { padding: 9px 18px; }
+  .toast.big { padding: 11px 24px; }
 }
-/* 휴대폰 가로: 높이가 모자라니 그림은 카드 오른쪽 위의 작은 액자로 */
+/* 휴대폰 가로: 스테이지 그림은 카드 위쪽의 낮은 띠로 */
 @media (max-height: 500px) {
-  .map-panel .sc-bg { position: absolute; inset: 8px 8px auto auto; width: 78px; height: 50px; flex: none; min-height: 0; border: 3px solid var(--clay-sand-d); border-radius: 12px; }
-  .map-panel .sc-num, .map-panel .sc-name { margin-right: 84px; }
-  .map-panel .sc-done { top: 46px; right: 12px; font-size: 11px; padding: 1px 8px; }
+  .sc-bg { flex: 0 0 46px; min-height: 0; }
+  .sc-body { padding: 4px 6px 2px; }
+  .sc-num { display: none; }
+  .sc-state { min-height: 40px; margin-top: 4px; padding: 4px 8px; }
+  .panel.wide h2 { margin-bottom: 4px; }
+  .panel.wide .actions { margin-top: 4px; padding-top: 10px; }
+  .altar-sub { display: none; }
 }
 @media (max-width: 600px) and (orientation: portrait) {
-  .map-panel .sc-bg { flex: 1 1 90px; min-height: 84px; }
+  .sc-bg { flex: 1 1 96px; min-height: 90px; }
+  .altar-list { grid-template-columns: 1fr 1fr; }
+  .al-ic { width: 84px; height: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .map-panel .stage-card, .map-panel .actions button { transition: none; }
+  button.big, .menu button, .row button, .actions button, .story-item, .stage-card, .al-buy, .card { transition: none; }
 }
