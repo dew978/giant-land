@@ -68,7 +68,7 @@ export function h(tag, cls, text) {
 /* ---------- 도형 그림 (매스서바이버 drawFigure 를 옮김, 색만 바꿈) ---------- */
 export function figureSVG(fig) {
   if (!fig) return '';
-  const S = '#ffb347', F = 'rgba(255,179,71,.14)', T = '#eaf6f2', D = 'rgba(234,246,242,.5)';
+  const S = '#d9822b', F = 'rgba(244,165,60,.22)', T = '#4a2d14', D = 'rgba(74,45,20,.45)';   // 크림색 점토판 위에서 보이는 색
   const n = (v) => Number(v);   // 수만 넣는다
   let inner = '';
   if (fig.s === 'rect') {

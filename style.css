@@ -574,3 +574,92 @@ kbd { background: rgba(255, 255, 255, 0.12); border-radius: 5px; padding: 1px 6p
 @media (prefers-reduced-motion: reduce) {
   .toast, #btn-ult.ready, .rage { animation: none; }
 }
+
+/* ---------- 스테이지 지도: 클레이 테마 ----------
+   타이틀·단원 선택 화면과 같은 점토판. 스테이지 카드는 위에 그림, 아래에 흰 점토 바탕의 글. */
+#screen-map { background: linear-gradient(rgba(70, 38, 44, 0.28), rgba(22, 28, 40, 0.52)); }
+.panel.map-panel {
+  --clay-cream: #fdf4df; --clay-paper: #fffaf0; --clay-sand: #f2e1bb; --clay-sand-d: #dcc391;
+  --clay-orange: #f4a53c; --clay-orange-d: #c7711d; --clay-teal: #2f948a; --clay-teal-d: #1e6660;
+  --clay-moss: #86b83f; --clay-moss-d: #5f8c2b; --clay-ink: #4a2d14; --clay-muted: #8d6b48;
+  position: relative; background: var(--clay-cream); color: var(--clay-ink);
+  border: 5px solid var(--clay-orange); border-radius: 30px;
+  box-shadow: 0 9px 0 var(--clay-orange-d), 0 26px 44px rgba(40, 20, 10, 0.45), inset 0 3px 0 rgba(255, 255, 255, 0.75);
+  scrollbar-color: var(--clay-sand-d) transparent;
+}
+.map-panel h2 { color: var(--clay-ink); letter-spacing: -0.5px; }
+.map-panel .map-sel { color: var(--clay-ink); }
+.map-panel .map-sel .k { display: inline-block; padding: 2px 10px; margin-right: 6px; border-radius: 999px; background: var(--clay-teal); color: #fffdf5; font-size: 0.9em; }
+.map-panel .shards-pill { background: var(--clay-sand); border: 2px solid var(--clay-orange); color: var(--clay-ink); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+.map-panel .shards-pill b:last-child, .map-panel .shard-ic { color: var(--clay-orange-d); }
+
+.map-panel .stage-cards { padding-bottom: 6px; }
+.map-panel .stage-card {
+  justify-content: flex-start; background: var(--clay-paper); color: var(--clay-ink);
+  border: 4px solid var(--clay-sand-d); border-radius: 24px; box-shadow: 0 6px 0 var(--clay-sand-d);
+  transition: transform 0.08s, box-shadow 0.08s, border-color 0.1s;
+}
+.map-panel .stage-card:hover:not(:disabled), .map-panel .stage-card:focus-visible { border-color: var(--clay-orange); box-shadow: 0 6px 0 var(--clay-orange-d); }
+.map-panel .stage-card:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 var(--clay-orange-d); }
+.map-panel .stage-card:disabled { color: #8a7758; background: #f3ead4; }
+.map-panel .sc-bg { position: relative; inset: auto; flex: 1 1 130px; min-height: 120px; border-bottom: 4px solid var(--clay-sand-d); }
+.map-panel .s1 .sc-bg { background: url("assets/ui/stage1.jpg") center / cover no-repeat, linear-gradient(165deg, #6c9a52, #2f5f3c); }
+.map-panel .s2 .sc-bg { background: url("assets/ui/stage2.jpg") center / cover no-repeat, linear-gradient(165deg, #b9e4f3, #5c9fc2); }
+.map-panel .s3 .sc-bg { background: url("assets/ui/stage3.jpg") center / cover no-repeat, linear-gradient(165deg, #ffb35c, #c9532a); }
+.map-panel .stage-card.locked .sc-bg { filter: grayscale(0.7) brightness(0.82); }
+.map-panel .sc-body { flex: none; }
+.map-panel .sc-num { color: var(--clay-orange-d); text-shadow: none; }
+.map-panel .sc-name { text-shadow: none; }
+.map-panel .sc-sub { color: var(--clay-muted); }
+.map-panel .sc-giant { color: var(--clay-teal-d); }
+.map-panel .sc-tip { color: #6b4a2a; }
+.map-panel .sc-best { color: var(--clay-moss-d); font-weight: 700; }
+.map-panel .locked .sc-num, .map-panel .locked .sc-giant, .map-panel .locked .sc-tip { color: inherit; }
+.map-panel .sc-state { border-radius: 14px; }
+.map-panel .sc-state.go { background: var(--clay-orange); color: #3a1f06; box-shadow: 0 4px 0 var(--clay-orange-d), inset 0 2px 0 rgba(255, 255, 255, 0.5); margin-bottom: 4px; }
+.map-panel .sc-state.lock { background: var(--clay-sand); color: var(--clay-muted); }
+.map-panel .sc-done { background: var(--clay-moss); color: #fff; box-shadow: 0 3px 0 var(--clay-moss-d); }
+
+.map-panel .actions { background: linear-gradient(rgba(253, 244, 223, 0), var(--clay-cream) 16px); }
+.map-panel .actions button {
+  background: var(--clay-paper); color: #7a5a3a; border: 3px solid var(--clay-sand-d); border-radius: 18px;
+  box-shadow: 0 4px 0 var(--clay-sand-d); margin-bottom: 4px; transition: transform 0.08s, box-shadow 0.08s;
+}
+.map-panel .actions button:hover { border-color: var(--clay-orange); }
+.map-panel .actions button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--clay-sand-d); }
+.map-panel button:focus-visible { outline-color: var(--clay-teal); }
+
+/* 넓은 화면: 판 위에 이끼 덩이를 얹는다 (판 밖으로 나가므로 스크롤이 필요 없는 크기에서만) */
+@media (min-width: 1101px) and (min-height: 721px) {
+  .panel.map-panel { overflow: visible; }
+  .map-panel .actions { border-radius: 0 0 25px 25px; }
+  .panel.map-panel::before, .panel.map-panel::after {
+    content: ""; position: absolute; top: -30px; width: 136px; height: 42px; pointer-events: none;
+    background:
+      radial-gradient(circle at 20px 26px, #90c146 0 15px, transparent 16px),
+      radial-gradient(circle at 47px 19px, #7db03a 0 18px, transparent 19px),
+      radial-gradient(circle at 76px 25px, #96c84e 0 14px, transparent 15px),
+      radial-gradient(circle at 100px 29px, #7db03a 0 11px, transparent 12px),
+      radial-gradient(circle at 120px 32px, #90c146 0 8px, transparent 9px);
+    filter: drop-shadow(0 3px 0 var(--clay-moss-d));
+  }
+  .panel.map-panel::before { left: 26px; }
+  .panel.map-panel::after { right: 30px; transform: scaleX(-1) scale(0.72); transform-origin: center bottom; }
+}
+@media (max-height: 500px), (max-width: 600px) {
+  .panel.map-panel { border-width: 4px; border-radius: 22px; box-shadow: 0 5px 0 var(--clay-orange-d), 0 14px 26px rgba(40, 20, 10, 0.4); }
+  .map-panel .stage-card { border-width: 3px; border-radius: 18px; box-shadow: 0 4px 0 var(--clay-sand-d); }
+  .map-panel .sc-bg { border-bottom-width: 3px; }
+}
+/* 휴대폰 가로: 높이가 모자라니 그림은 카드 오른쪽 위의 작은 액자로 */
+@media (max-height: 500px) {
+  .map-panel .sc-bg { position: absolute; inset: 8px 8px auto auto; width: 78px; height: 50px; flex: none; min-height: 0; border: 3px solid var(--clay-sand-d); border-radius: 12px; }
+  .map-panel .sc-num, .map-panel .sc-name { margin-right: 84px; }
+  .map-panel .sc-done { top: 46px; right: 12px; font-size: 11px; padding: 1px 8px; }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .map-panel .sc-bg { flex: 1 1 90px; min-height: 84px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-panel .stage-card, .map-panel .actions button { transition: none; }
+}

@@ -557,8 +557,8 @@
 
 /* ---------- 선택 화면: 클레이 테마 ----------
    타이틀 그림과 같은 점토 장난감 느낌. 크림색 점토판에 주황 테두리, 누르면 눌리는 도톰한 버튼.
-   색·테두리·그림자만 바꾸고 크기는 위의 규칙을 그대로 쓴다. (게임 중 문제 창은 어두운 테마 그대로) */
-.gq-select {
+   색·테두리·그림자만 바꾸고 크기는 위의 규칙을 그대로 쓴다. (게임 중 문제 창의 클레이 테마는 맨 아래에 있다) */
+.gq-select, .gq-ask {
   --gq-text: #4a2d14;
   --gq-muted: #8d6b48;
   --clay-cream: #fdf4df;
@@ -572,8 +572,8 @@
   --clay-moss: #86b83f;
   --clay-moss-d: #5f8c2b;
   --clay-ink: #4a2d14;
-  background: linear-gradient(rgba(70, 38, 44, 0.28), rgba(22, 28, 40, 0.52));
 }
+.gq-select { background: linear-gradient(rgba(70, 38, 44, 0.28), rgba(22, 28, 40, 0.52)); }
 .gq-select .gq-card.gq-select-card {
   overflow: visible;
   background: var(--clay-cream);
@@ -667,4 +667,68 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .gq-select .gq-seg-btn, .gq-select .gq-tab, .gq-select .gq-chip { transition: none; }
+}
+
+/* ---------- 게임 중 문제 창: 클레이 테마 ----------
+   선택 화면과 같은 점토판. 보기·키패드는 도톰한 흰 점토 버튼, 정답은 이끼색, 오답은 붉은 점토색. */
+.gq-ask {
+  --gq-right: #5a8a26;
+  --gq-wrong: #d4452c;
+  background: rgba(34, 22, 16, 0.6);
+}
+.gq-ask .gq-card {
+  background: var(--clay-cream);
+  border: 5px solid var(--clay-orange);
+  border-radius: 28px;
+  box-shadow: 0 8px 0 var(--clay-orange-d), 0 24px 44px rgba(20, 10, 5, 0.5), inset 0 3px 0 rgba(255, 255, 255, 0.75);
+  color: var(--clay-ink);
+  scrollbar-color: var(--clay-sand-d) transparent;
+}
+.gq-ask button:focus-visible { outline-color: var(--clay-teal); }
+.gq-ask .gq-badge { background: var(--clay-teal); border: 0; color: #fffdf5; box-shadow: 0 3px 0 var(--clay-teal-d); margin-bottom: 3px; }
+.gq-ask .gq-where { color: var(--gq-muted); }
+.gq-ask .gq-secs { color: var(--clay-orange-d); }
+.gq-ask .gq-timer { height: 12px; border-radius: 8px; background: var(--clay-sand); box-shadow: inset 0 2px 0 rgba(150, 110, 50, 0.24); }
+.gq-ask .gq-timer-fill { background: linear-gradient(90deg, var(--clay-orange-d), var(--clay-orange)); }
+.gq-ask .gq-hurry .gq-timer-fill, .gq-ask.gq-hurry .gq-timer-fill { background: var(--gq-wrong); }
+.gq-ask .gq-hurry .gq-secs, .gq-ask.gq-hurry .gq-secs { color: var(--gq-wrong); }
+.gq-ask .gq-sub { color: var(--clay-orange-d); }
+.gq-ask .gq-qbox { background: var(--clay-paper); border: 3px solid var(--clay-sand); border-radius: 20px; box-shadow: inset 0 3px 0 rgba(150, 110, 50, 0.1); }
+
+.gq-ask .gq-choice { background: var(--clay-paper); border: 3px solid var(--clay-sand-d); border-radius: 20px; box-shadow: 0 5px 0 var(--clay-sand-d); transition: transform 0.08s, box-shadow 0.08s, border-color 0.1s, background 0.1s; }
+.gq-ask .gq-choices { padding-bottom: 5px; }
+@media (hover: hover) {
+  .gq-ask .gq-choice:hover:not(:disabled) { border-color: var(--clay-orange); box-shadow: 0 5px 0 var(--clay-orange-d); }
+}
+.gq-ask .gq-choice:active:not(:disabled), .gq-ask .gq-choice.gq-press { background: #fff1d2; border-color: var(--clay-orange); transform: translateY(4px); box-shadow: 0 1px 0 var(--clay-orange-d); }
+.gq-ask .gq-num { background: var(--clay-orange); color: #3a1f06; border-radius: 12px; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45); }
+.gq-ask .gq-choice.gq-correct { background: #eef7d6; border-color: var(--clay-moss); box-shadow: 0 5px 0 var(--clay-moss-d); }
+.gq-ask .gq-choice.gq-correct .gq-num { background: var(--clay-moss); color: #fff; }
+.gq-ask .gq-choice.gq-picked-wrong { background: #fde3dc; border-color: #e0664f; box-shadow: 0 5px 0 #b8432f; }
+.gq-ask .gq-choice.gq-picked-wrong .gq-num { background: #e0664f; color: #fff; }
+
+.gq-ask .gq-display { background: var(--clay-paper); border: 3px solid var(--clay-orange); border-radius: 18px; box-shadow: inset 0 3px 0 rgba(150, 110, 50, 0.14); }
+.gq-ask .gq-display-right { border-color: var(--clay-moss); color: var(--gq-right); background: #eef7d6; }
+.gq-ask .gq-display-wrong { border-color: #e0664f; color: var(--gq-wrong); background: #fde3dc; }
+.gq-ask .gq-pad { padding-bottom: 4px; }
+.gq-ask .gq-key { background: var(--clay-paper); border: 3px solid var(--clay-sand-d); border-radius: 16px; box-shadow: 0 4px 0 var(--clay-sand-d); transition: transform 0.06s, box-shadow 0.06s; }
+.gq-ask .gq-key:active:not(:disabled) { background: #fff1d2; transform: translateY(3px); box-shadow: 0 1px 0 var(--clay-sand-d); }
+.gq-ask .gq-key-ok { background: var(--clay-orange); border-color: var(--clay-orange); color: #3a1f06; box-shadow: 0 4px 0 var(--clay-orange-d), inset 0 2px 0 rgba(255, 255, 255, 0.5); }
+.gq-ask .gq-key-ok:active:not(:disabled) { background: var(--clay-orange); box-shadow: 0 1px 0 var(--clay-orange-d); }
+
+.gq-ask .gq-feedback { background: var(--clay-sand); border-radius: 20px; border-left-width: 8px; }
+.gq-ask .gq-answer-label { color: #fff; }
+.gq-ask .gq-btn { border-radius: 18px; }
+.gq-ask .gq-primary { background: var(--clay-orange); color: #3a1f06; box-shadow: 0 5px 0 var(--clay-orange-d), inset 0 2px 0 rgba(255, 255, 255, 0.5); margin-bottom: 5px; }
+.gq-ask .gq-primary:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 var(--clay-orange-d); }
+.gq-ask .gq-primary:disabled { background: #e6d6b3; color: #a8946f; box-shadow: 0 4px 0 #cfbd95; }
+
+@media (max-height: 500px), (max-width: 600px) {
+  .gq-ask .gq-card { border-width: 4px; border-radius: 22px; box-shadow: 0 5px 0 var(--clay-orange-d), 0 14px 26px rgba(20, 10, 5, 0.45); }
+  .gq-ask .gq-qbox, .gq-ask .gq-choice, .gq-ask .gq-feedback { border-radius: 16px; }
+  .gq-ask .gq-choice { box-shadow: 0 4px 0 var(--clay-sand-d); }
+  .gq-ask .gq-key { border-radius: 12px; box-shadow: 0 3px 0 var(--clay-sand-d); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gq-ask .gq-choice, .gq-ask .gq-key { transition: none; }
 }
