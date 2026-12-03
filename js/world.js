@@ -544,8 +544,10 @@ export function createWorld(G, canvas) {
   }
 
   // ---------- 카메라 ----------
+  // 기본 시점: 위에서 비스듬히 내려다본다(약 47도). 거인전에서는 더 멀리·높이 물러나 거인 전신이 보이게 한다.
+  const CAM = { dist: 8.6, height: 9.2, look: 0.9, gDist: 15.5, gHeight: 10.5, gLook: 4.2 };
   const cam = {
-    yaw: 0, dist: 9, height: 5, look: 1.6,
+    yaw: 0, dist: CAM.dist, height: CAM.height, look: CAM.look,
     fx: 0, fy: 0, fz: 0, trauma: 0, t: 0, giantMode: false,
     override: null,  // {x,y,z, lx,ly,lz, k}
     ox: 0, oy: 0, oz: 0, olx: 0, oly: 0, olz: 0, overrideBlend: 0,
@@ -556,7 +558,7 @@ export function createWorld(G, canvas) {
   };
   const DEG = Math.PI / 180;
   const EDGE_TURN = 105 * DEG;   // 가장자리에서 카메라가 절벽 정면과 벌어져야 하는 최소 각도
-  const PITCH_MIN = -22 * DEG, PITCH_MAX = 36 * DEG;
+  const PITCH_MIN = -38 * DEG, PITCH_MAX = 24 * DEG;   // 기본이 높아진 만큼 아래로(수평 쪽으로) 더 내릴 수 있게
   const AUTO_WAIT = 2.5, AUTO_FADE = 1.2;   // 직접 돌린 뒤 자동 카메라가 돌아오기까지(초)
   function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
 
@@ -608,13 +610,13 @@ export function createWorld(G, canvas) {
     cam.fx += (px - cam.fx) * kxz; cam.fz += (pz - cam.fz) * kxz;
     cam.fy += (py * (grounded ? 1 : 0.75) - cam.fy) * ky;
 
-    const wantDist = cam.giantMode ? 14 : 9, wantH = cam.giantMode ? 6.5 : 5, wantLook = cam.giantMode ? 5.2 : 1.6;
+    const wantDist = cam.giantMode ? CAM.gDist : CAM.dist, wantH = cam.giantMode ? CAM.gHeight : CAM.height, wantLook = cam.giantMode ? CAM.gLook : CAM.look;
     const kd = 1 - Math.exp(-1.5 * dt);
     cam.dist += (wantDist - cam.dist) * kd; cam.height += (wantH - cam.height) * kd; cam.look += (wantLook - cam.look) * kd;
 
     // 위아래 각도: 플레이어를 중심으로 같은 거리에서 올리거나 내린다
     const camR = Math.hypot(cam.dist, cam.height);
-    const elev = Math.max(6 * DEG, Math.min(68 * DEG, Math.atan2(cam.height, cam.dist) + cam.pitch));
+    const elev = Math.max(6 * DEG, Math.min(72 * DEG, Math.atan2(cam.height, cam.dist) + cam.pitch));
     const eDist = camR * Math.cos(elev), eH = camR * Math.sin(elev);
 
     const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);

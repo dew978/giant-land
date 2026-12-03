@@ -61,10 +61,11 @@
 </div>
 
 <!-- 타이틀 -->
+<!-- 타이틀 그림 (클레이 시안 화풍). 타이틀·스테이지 지도·룬 제단 뒤에 깔린다 -->
+<div id="title-bg" aria-hidden="true"></div>
 <div id="screen-title" class="screen hidden">
   <div class="title-box">
-    <div class="title-rune" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 3 45 24 24 45 3 24z"/><path d="M24 15l9 9-9 9-9-9z" fill="currentColor" stroke="none"/></svg></div>
-    <h1>거인의 땅</h1>
+    <h1><img class="title-logo" src="assets/ui/title-logo.webp" alt="거인의 땅" width="1100" height="339"></h1>
     <p class="subtitle">문제를 풀어 강해지고, 안개에 잠든 거인들을 깨워 주세요!</p>
     <div class="menu">
       <button id="btn-start" class="big amber">시작하기</button>
@@ -80,6 +81,7 @@
     <p class="shards-line">가진 룬 조각 <b class="shard-ic" aria-hidden="true">❖</b> <b id="title-shards">0</b></p>
     <p class="rotate-hint">휴대폰을 가로로 돌리면 더 넓게 볼 수 있어요.</p>
   </div>
+  <p class="credit">삼대710 제작</p>
 </div>
 
 <!-- 조작법 -->
@@ -116,7 +118,7 @@
     <h2>설정</h2>
     <label class="set-row"><span>화면 흔들림</span><input type="checkbox" id="set-shake"></label>
     <label class="set-row"><span>소리</span><input type="checkbox" id="set-sound"></label>
-    <label class="set-row"><span>시야각 <b id="set-fov-val">70</b>°</span><input type="range" id="set-fov" min="60" max="90" step="1"></label>
+    <label class="set-row"><span>시야각 <b id="set-fov-val">82</b>°</span><input type="range" id="set-fov" min="65" max="100" step="1"></label>
     <label class="set-row kbd-only"><span>마우스로 시야 돌리기</span><input type="checkbox" id="set-mouselook"></label>
     <label class="set-row"><span>시야 돌리는 빠르기</span><input type="range" id="set-looksens" min="0.5" max="2" step="0.1"></label>
     <p class="hint">어지러우면 화면 흔들림을 끄고 시야각을 넓혀 보세요.<span class="kbd-only"> 마우스로 시야 돌리기를 끄면 카메라가 가는 방향을 알아서 따라와요.</span></p>

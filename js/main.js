@@ -26,9 +26,11 @@ const PARAMS = {
 
 // ---------- 설정 ----------
 const SETTINGS_KEY = 'giantland.v1.settings';
-const settings = { shake: true, sound: true, fov: 70, mouseLook: true, lookSens: 1 };
+const DEFAULT_FOV = 82;   // 광각
+const settings = { shake: true, sound: true, fov: DEFAULT_FOV, mouseLook: true, lookSens: 1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch { /* 무시 */ }
-settings.fov = Math.max(60, Math.min(90, Number(settings.fov) || 70));
+if (settings.fovV !== 2) { settings.fov = DEFAULT_FOV; settings.fovV = 2; }   // 예전 기본값(70)으로 저장된 기기도 새 기본 시야로
+settings.fov = Math.max(65, Math.min(100, Number(settings.fov) || DEFAULT_FOV));
 settings.lookSens = Math.max(0.5, Math.min(2, Number(settings.lookSens) || 1));
 settings.mouseLook = settings.mouseLook !== false;
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* 무시 */ } }
@@ -603,8 +605,11 @@ function frame(now) {
   lastT = now;
   frameBody(raw, gapMs, now);
 }
+let atTitle = false;
 function frameBody(raw, gapMs, now) {
   const t0 = performance.now();
+  const menu = G.state === 'title' || G.state === 'select';
+  if (menu !== atTitle) { atTitle = menu; document.body.classList.toggle('at-title', menu); }
   if (G.state === 'play') {
     G.world.quality(raw, gapMs < 250);
     let dt = Math.min(raw, 1 / 30);
@@ -617,11 +622,8 @@ function frameBody(raw, gapMs, now) {
     if (!eventBusy && events.length && G.state === 'play') runEvent(events.shift());
   } else if (G.state === 'title' || G.state === 'select') {
     G.world.quality(raw, false);
-    const t = now / 1000 * 0.06, cam = G.world.camera;
-    cam.position.set(Math.cos(t) * 34, 13, Math.sin(t) * 34);
-    cam.lookAt(0, 4, 0);
-    G.world.updateFx(raw);
-    G.world.render();
+    // 타이틀 그림이 화면을 덮고 있으므로 3D 는 그리지 않는다 (배터리 아끼기)
+    return;
   } else {
     G.world.quality(raw, false);
   }
