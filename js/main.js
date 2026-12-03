@@ -27,12 +27,13 @@ const PARAMS = {
 // ---------- 설정 ----------
 const SETTINGS_KEY = 'giantland.v1.settings';
 const DEFAULT_FOV = 82;   // 광각
-const settings = { shake: true, sound: true, fov: DEFAULT_FOV, mouseLook: true, lookSens: 1 };
+const settings = { shake: true, sound: true, music: true, fov: DEFAULT_FOV, mouseLook: true, lookSens: 1 };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}); } catch { /* 무시 */ }
 if (settings.fovV !== 2) { settings.fov = DEFAULT_FOV; settings.fovV = 2; }   // 예전 기본값(70)으로 저장된 기기도 새 기본 시야로
 settings.fov = Math.max(65, Math.min(100, Number(settings.fov) || DEFAULT_FOV));
 settings.lookSens = Math.max(0.5, Math.min(2, Number(settings.lookSens) || 1));
 settings.mouseLook = settings.mouseLook !== false;
+settings.music = settings.music !== false;
 function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch { /* 무시 */ } }
 
 // ---------- 게임 컨텍스트 ----------
@@ -347,6 +348,11 @@ function bindUi() {
   shake.checked = settings.shake; sound.checked = settings.sound; fov.value = settings.fov; $('set-fov-val').textContent = settings.fov;
   shake.addEventListener('change', () => { settings.shake = shake.checked; saveSettings(); });
   sound.addEventListener('change', () => { settings.sound = sound.checked; saveSettings(); });
+  const music = $('set-music');
+  music.checked = settings.music;
+  music.addEventListener('change', () => { settings.music = music.checked; saveSettings(); G.audio.refresh(); });
+  // 버튼을 누를 때마다 딸깍 (게임 중 조작 버튼은 제 소리가 따로 있다)
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && !b.classList.contains('act')) G.audio.play('click'); }, true);
   fov.addEventListener('input', () => { settings.fov = +fov.value; $('set-fov-val').textContent = settings.fov; G.world.setFov(settings.fov); saveSettings(); });
   const mouseLook = $('set-mouselook'), lookSens = $('set-looksens');
   mouseLook.checked = settings.mouseLook; lookSens.value = settings.lookSens;
@@ -440,7 +446,8 @@ async function endRun(cleared) {
   meta.recordRun(stage.id, { cleared, time: G.time, surviveTime, kills: G.kills, phases });
   meta.save();
   G.lastReward = reward;
-  if (cleared) G.audio.play('levelup');
+  resultAt = performance.now();
+  G.audio.play(cleared ? 'win' : 'lose');
   const after = stage.story && stage.story.after;
   if (firstClear && after && !meta.hasSeen(after)) await playStory(after);
   const next = STAGES.find((s) => s.id === stage.id + 1);
@@ -605,9 +612,21 @@ function frame(now) {
   lastT = now;
   frameBody(raw, gapMs, now);
 }
+// 지금 화면에 맞는 배경음: 메뉴·이야기는 타이틀 곡, 버티는 동안은 모험 곡, 거인과 싸울 때는 거인 곡.
+// 결과 화면은 승리·패배 소리가 끝난 뒤 타이틀 곡. 문제를 풀거나 잠깐 멈춘 동안에는 소리를 낮춘다.
+let resultAt = 0;
+function syncMusic() {
+  const s = G.state;
+  let m = 'title';
+  if (s === 'play' || s === 'event' || s === 'paused') m = G.phase === 'giant' ? 'giant' : 'field';
+  else if (s === 'result') m = performance.now() - resultAt > 3800 ? 'title' : null;
+  G.audio.music(m);
+  G.audio.duck(s === 'event' || s === 'paused');
+}
 let atTitle = false;
 function frameBody(raw, gapMs, now) {
   const t0 = performance.now();
+  syncMusic();
   const menu = G.state === 'title' || G.state === 'select';
   if (menu !== atTitle) { atTitle = menu; document.body.classList.toggle('at-title', menu); }
   if (G.state === 'play') {

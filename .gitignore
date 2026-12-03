@@ -4,3 +4,4 @@ assets-src/
 node_modules/
 *.report.json
 *.raw.png
+__pycache__/

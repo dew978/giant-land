@@ -894,3 +894,17 @@ table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
   button.big, .menu button, .row button, .actions button, .story-item, .stage-card, .al-buy, .card { transition: none; }
   .screen:not(.hidden), .screen:not(.hidden) > .panel, .screen:not(.hidden) .lvup-title, .screen:not(.hidden) .card, .loading::before { animation: none; }
 }
+
+/* ==========================================================================
+   글꼴 — 제목·버튼·숫자는 둥글고 통통한 '주아'(배달의민족 주아, OFL),
+   긴 글(놀이 방법·문제·도움말)은 읽기 편한 프리텐다드 그대로.
+   주아는 굵기가 하나뿐이라 가짜 굵게(번짐)를 막고, 주아에 없는 글자는 뒤의 글꼴이 받는다.
+   ========================================================================== */
+:root { --font-display: "Jua", "Pretendard Variable", "Pretendard", "Noto Sans KR", "Noto Sans CJK KR", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+h1, h2, h3, button, .lv-badge, #hud-timer, #hud-sub, #hud-buff, .gname, .bar span, .toast, .loading, .credit,
+.shards-line, .shards-pill, .map-sel, .sc-num, .sc-name, .sc-giant, .sc-state, .sc-done, .sc-best, .al-name, .al-lv,
+.card .nm, .card .lv, .lvup-sub, .stat, .result-stage, .sh-row.total, .set-row > span, table.howto th, .rotate-hint, #look-hint {
+  font-family: var(--font-display); font-synthesis: none;
+}
+/* 시계 숫자는 칸 너비를 같게 (주아는 숫자마다 너비가 달라 그냥 쓰면 좌우로 떨린다) */
+#hud-timer i { display: inline-block; width: 0.62em; text-align: center; font-style: normal; }

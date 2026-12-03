@@ -759,3 +759,8 @@
 @media (max-height: 500px), (max-width: 600px) {
   .gq-select .gq-card.gq-select-card, .gq-ask .gq-card { border-width: 11px; border-radius: 18px; border-image-width: 35px 22px 22px 38px; box-shadow: 0 5px 0 -1px #b3570b, 0 12px 22px rgba(30, 15, 5, 0.4); }
 }
+
+/* 글꼴: 버튼·배지·숫자는 통통한 '주아', 문제와 보기는 읽기 편한 본문 글꼴 그대로 */
+.gq-btn, .gq-badge, .gq-secs, .gq-num, .gq-key, .gq-seg-btn, .gq-tab, .gq-tab-n, .gq-all, .gq-select-title, .gq-seg-label, .gq-verdict, .gq-count, .gq-sub {
+  font-family: var(--font-display, inherit); font-synthesis: none;
+}

@@ -1,0 +1,37 @@
+거인의 땅 — 소리 원본을 만든 글 (이 컴퓨터 안의 Stable Audio 3 Medium, Agent Audio)
+만든 뒤 tools/audio_prep.py 로 자르고(sfx) 되풀이 구간을 만들어(loop) ffmpeg 로 mp3 로 바꿨다.
+원본 WAV 는 assets-src/audio/raw (저장소에는 넣지 않음).
+
+[효과음]  이름 | 길이(초) | 글
+click   | 2 | A single soft wooden button click, a small clay block tapped once with a fingertip, short dry "tock", close microphone, no reverb, no voice, no music
+correct | 2 | Short cheerful correct-answer chime: two quick rising marimba and glockenspiel notes, bright, happy, clean, dry, no voice, no drums, no background music
+wrong   | 2 | Short gentle wrong-answer sound: two low descending muted wooden marimba notes, soft "bonk bonk", friendly not harsh, dry, no voice, no buzzer, no background music
+levelup | 3 | Single bright magical level-up chime for a cute fantasy game: rising three-note glockenspiel and soft bell arpeggio with a sparkle shimmer tail, cheerful, clean, dry, close, no voice, no drums, no background music
+chest   | 3 | Wooden treasure chest creaks open followed by a bright sparkling magical chime and a few coins jingling, cute fantasy game reward sound, no voice, no background music
+portal  | 3 | Magical portal opening: deep swirling whoosh rising in pitch with shimmering sparkles and a soft airy hum, fantasy game, no voice, no music
+heal    | 3 | Soft magical healing sound: gentle rising harp glissando with warm shimmer and tiny bell sparkles, soothing, short, no voice, no background music
+xp      | 2 | A single tiny crystal gem pickup sound: one very short bright glassy "ting" ping, clean, dry, no reverb, no voice, no music
+hit     | 2 | A single short soft punchy impact: a wooden stick thwacking a lump of wet clay, dull "thup", dry, close, no ring, no voice, no music
+kill    | 2 | A single cute soft "poof" pop: a small clay monster bursting into a puff of dust, short squishy pop with a little airy puff, dry, no voice, no music
+hurt    | 2 | A single dull body impact thud with a short low rubbery bounce, a soft toy getting bumped hard, dry, close, no voice, no music
+dash    | 2 | A single quick air whoosh, fast swish of something dashing past, short, airy, dry, no voice, no music
+jump    | 2 | A single short cartoon jump sound: light springy upward whoosh, soft "fwip", playful, dry, no voice, no music
+fly     | 2 | A single large feathered wing flap, one soft heavy whoosh of bird wings pushing air, close, dry, no voice, no music
+arrow   | 2 | A single arrow shot from a bow: quick string twang and short airy whizz, light, dry, no voice, no music
+zap     | 2 | A single short electric lightning zap, crackling spark with a sharp snap, magical lightning bolt, dry, no voice, no music
+spike   | 2 | Stone spikes bursting up out of the ground: short gritty rock crunch and earthy rumble, one hit, dry, no voice, no music
+slam    | 3 | A single heavy ground slam impact: deep bass thud with a burst of dirt and small rock debris, powerful, short tail, no voice, no music
+ult     | 4 | Magical storm burst: fast rising wind whoosh building for one second into a huge thunderous explosion with sparkling magical shimmer tail, epic but short, no voice, no music   (1.5초부터 잘라 씀)
+step    | 2 | A single enormous giant footstep: very deep heavy stone thud that shakes the ground with a low rumble, slow, massive, no voice, no music
+warn    | 2 | Short warning signal: two quick urgent low horn blasts, fantasy war horn alert, dry, no voice, no music
+boom    | 4 | A huge stone giant collapsing to the ground: massive deep boom with rumbling earth and falling rubble, long low tail, no voice, no music
+rock    | 3 | A large boulder crashing onto the ground and breaking apart: heavy rock impact with crumbling stones, dry, no voice, no music
+crack   | 2 | Stone cracking and splitting apart: sharp dry rock crack followed by gritty crumbling, short, close, no voice, no music
+roar    | 3 | A giant stone monster roar: deep, low, rumbling growl-roar of a huge beast mixed with grinding rock, powerful, no human voice, no speech, no music
+win     | 5 | Short triumphant victory fanfare for a cute fantasy adventure game: bright brass and glockenspiel playing a happy rising phrase ending on a big final chord with cymbal, four seconds, no voice, no singing
+lose    | 4 | Short gentle defeat jingle for a cute fantasy game: soft descending marimba and bassoon phrase, a little sad but kind and encouraging, ends softly, three seconds, no voice, no singing
+
+[배경음]  이름 | 길이(초) | 글   → 되풀이 구간
+bgm-title | 45 | Warm whimsical fantasy adventure menu theme for a cute clay stop-motion children's game, 96 BPM, 4/4, catchy marimba melody, pizzicato strings, soft flute, light hand percussion and shaker, gentle, cozy and curious, steady tempo throughout, instrumental, no vocals   → 9.4초부터 30.00초(12마디)
+bgm-field | 45 | Upbeat adventurous fantasy action theme for a cute children's game, 132 BPM, 4/4, driving hand drums and tambourine, plucky marimba and xylophone ostinato, staccato strings, bright flute melody, heroic and playful, steady tempo throughout, instrumental, no vocals   → 8.5초부터 29.09초(16마디)
+bgm-giant | 45 | Tense epic boss battle theme for a cute fantasy game, fighting a giant stone golem, 140 BPM, 4/4, pounding taiko drums, low brass stabs, fast staccato strings, urgent xylophone, dramatic but playful, steady tempo throughout, instrumental, no vocals   → 2.3초부터 27.41초(16마디)

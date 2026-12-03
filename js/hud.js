@@ -166,7 +166,8 @@ export function createHud(G) {
       set('tw', left <= 20, (v) => el.timer.classList.toggle('warn', v));
     } else if (G.phase === 'portal') { timer = '탈출!'; sub = '가운데 포탈로 들어가세요'; }
     else { timer = ''; sub = G.giant.state === 'quiz' ? '' : G.giant.enraged ? '분노한 거인! 공격이 더 빠르고 세요' : '가슴의 룬 핵을 노려요 (2배 피해)'; }   // 거인전: 이름과 체력 막대가 제목을 대신한다
-    set('timer', timer, (v) => { el.timer.textContent = v; el.timer.classList.toggle('hidden', !v); });
+    // 숫자마다 칸 너비를 같게 (주아는 숫자 너비가 달라서 그냥 쓰면 시계가 좌우로 떨린다)
+    set('timer', timer, (v) => { el.timer.innerHTML = String(v).replace(/\d/g, '<i>$&</i>'); el.timer.classList.toggle('hidden', !v); });
     set('sub', sub, (v) => { el.sub.textContent = v; });
     // 거인 체력
     const ga = G.giant.active && G.giant.state !== 'intro';

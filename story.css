@@ -276,3 +276,6 @@
   .gs-kb { transform: none !important; }
 }
 .gs-root.reduce .gs-cell, .gs-root.reduce .gs-kb, .gs-root.reduce .gs-line, .gs-root.reduce .gs-tc { animation: none !important; }
+
+/* 글꼴: 만화 글씨는 둥글고 통통한 '주아' (없는 글자는 본문 글꼴이 받는다) */
+.gs-chap, .gs-skip, .gs-txt, .gs-face-l, .gs-name, .gs-tc-k, .gs-tc-m, .gs-hint { font-family: var(--font-display, inherit); font-synthesis: none; }
