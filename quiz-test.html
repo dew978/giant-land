@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>문제 모듈 시험 페이지 — 거인의 땅</title>
+<style>
+  body { margin: 0; padding: 20px; background: #071a1b; color: #e6f2ef; font: 16px/1.5 system-ui, "Malgun Gothic", sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 22px; color: #ffcf6e; }
+  p.note { margin: 0 0 16px; color: #9fc3bd; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .row button { min-height: 48px; padding: 0 16px; border-radius: 10px; border: 2px solid #24504e; background: #10302f; color: inherit; font: inherit; cursor: pointer; }
+  .row button.main { background: #f3b54a; color: #2a1a00; border-color: #f3b54a; font-weight: 700; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  pre { margin: 0; padding: 12px; min-height: 220px; max-height: 50vh; overflow: auto; background: #0b2224; border: 1px solid #24504e; border-radius: 10px; white-space: pre-wrap; font-size: 13px; }
+  h2 { margin: 0 0 6px; font-size: 16px; color: #9fc3bd; }
+</style>
+</head>
+<body>
+<h1>문제 모듈 시험 페이지</h1>
+<p class="note">js/quiz/index.js 만 따로 띄워 봅니다. 문제 은행을 fetch 로 읽으므로 http 서버로 열어야 합니다 (예: node serve.js 후 /quiz-test.html).</p>
+
+<div class="row">
+  <button class="main" id="sel">선택 화면 열기</button>
+  <button id="ask-levelup">ask: levelup</button>
+  <button id="ask-chest">ask: chest</button>
+  <button id="ask-giant">ask: giant</button>
+  <button id="ask-revive">ask: revive</button>
+  <button id="ask-until">levelup 맞힐 때까지</button>
+</div>
+<div class="row">
+  <button id="report">getReport()</button>
+  <button id="reset">resetReport()</button>
+  <button id="getsel">getSelection()</button>
+</div>
+
+<div class="cols">
+  <div><h2>결과</h2><pre id="out"></pre></div>
+  <div><h2>게임 쪽에 전달된 키 (패널이 떠 있으면 비어 있어야 함)</h2><pre id="keys"></pre></div>
+</div>
+
+<script type="module">
+  import { initQuiz, openSelect, getSelection, ask, getReport, resetReport } from './js/quiz/index.js';
+
+  const out = document.getElementById('out');
+  const keys = document.getElementById('keys');
+  const log = (label, v) => { out.textContent = `▶ ${label}\n${typeof v === 'string' ? v : JSON.stringify(v, null, 2)}\n\n` + out.textContent; };
+
+  // 게임처럼 window 에 키 리스너를 단다 (버블 단계)
+  window.addEventListener('keydown', (e) => { keys.textContent = `keydown ${e.code}\n` + keys.textContent.slice(0, 2000); });
+  window.addEventListener('keyup', (e) => { keys.textContent = `keyup   ${e.code}\n` + keys.textContent.slice(0, 2000); });
+
+  const brief = (r) => ({ correct: r.correct, timedOut: r.timedOut, question: { subject: r.question.subject, unit: r.question.unit, type: r.question.type, src: r.question.src, q: r.question.q, picked: r.question.picked } });
+
+  await initQuiz();
+  log('initQuiz 완료, 저장된 선택', getSelection());
+
+  document.getElementById('sel').onclick = async () => log('openSelect', await openSelect());
+  for (const mode of ['levelup', 'chest', 'giant', 'revive']) {
+    document.getElementById('ask-' + mode).onclick = async () => log(`ask(${mode})`, brief(await ask({ mode })));
+  }
+  document.getElementById('ask-until').onclick = async () => {
+    let n = 0, r;
+    do { r = await ask({ mode: 'levelup', title: n ? '레벨업 문제 (다시)' : undefined }); n++; } while (!r.correct && n < 10);
+    log(`levelup 맞힐 때까지: ${n}번째에 ${r.correct ? '정답' : '그만'}`, brief(r));
+  };
+  document.getElementById('report').onclick = () => log('getReport', getReport());
+  document.getElementById('reset').onclick = () => { resetReport(); log('resetReport', '초기화함'); };
+  document.getElementById('getsel').onclick = () => log('getSelection', getSelection());
+</script>
+</body>
+</html>

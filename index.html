@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b2226">
+<title>거인의 땅</title>
+  <link rel="icon" href="assets/ui/icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<canvas id="fx2d"></canvas>
+<div id="hurt-vignette"></div>
+<div id="letterbox"><div class="lb-top"></div><div class="lb-bot"></div></div>
+
+<!-- 플레이 HUD -->
+<div id="hud" class="hidden">
+  <div id="hud-tl">
+    <div class="lv-badge"><span class="lv-label">레벨</span><span id="hud-level">1</span></div>
+    <div class="bars">
+      <div class="bar hp"><div id="hud-hp-fill" class="fill"></div><span id="hud-hp-text">100 / 100</span></div>
+      <div class="bar fly"><div id="hud-fly-fill" class="fill"></div><span class="tag">비행</span></div>
+    </div>
+  </div>
+  <div id="hud-top">
+    <div id="hud-timer">0:00</div>
+    <div id="hud-sub"></div>
+    <div id="giant-bar" class="hidden">
+      <div class="gname"><span id="giant-name">바위 거인</span><span id="giant-rage" class="rage hidden">분노!</span></div>
+      <div class="gbar"><div id="giant-fill" class="fill"></div><div id="giant-trail" class="trail"></div><i style="left:33%"></i><i style="left:66%"></i></div>
+    </div>
+    <div id="hud-buff" class="hidden"></div>
+  </div>
+  <div id="hud-tr">
+    <canvas id="minimap" width="150" height="150"></canvas>
+    <button id="btn-pause" class="round-btn" aria-label="일시정지"><span class="pause-ic"></span></button>
+  </div>
+  <div id="hud-xp"><div id="hud-xp-fill" class="fill"></div></div>
+  <div id="toasts"></div>
+</div>
+
+<!-- 터치 조작 -->
+<div id="touch" class="hidden">
+  <div id="joyzone"></div>
+  <div id="lookzone"></div>
+  <div id="joy" class="hidden"><div id="joy-knob"></div></div>
+  <div id="joy-hint"></div>
+  <div id="look-hint">화면을 클릭하면 마우스로 시야를 돌릴 수 있어요</div>
+  <div id="btns">
+    <button class="act" id="btn-ult" data-act="ult"><span class="cd"></span><b>폭풍</b><kbd>Q</kbd></button>
+    <button class="act" id="btn-skill" data-act="skill"><span class="cd"></span><b>강하</b><kbd>E</kbd></button>
+    <button class="act" id="btn-jump" data-act="jump"><span class="cd"></span><b>점프</b><kbd>Space</kbd></button>
+    <button class="act" id="btn-dash" data-act="dash"><span class="cd"></span><b>대시</b><kbd>Shift</kbd></button>
+  </div>
+</div>
+
+<!-- 타이틀 -->
+<div id="screen-title" class="screen hidden">
+  <div class="title-box">
+    <div class="title-rune" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M24 3 45 24 24 45 3 24z"/><path d="M24 15l9 9-9 9-9-9z" fill="currentColor" stroke="none"/></svg></div>
+    <h1>거인의 땅</h1>
+    <p class="subtitle">문제를 풀어 강해지고, 안개에 잠든 거인들을 깨워 주세요!</p>
+    <div class="menu">
+      <button id="btn-start" class="big amber">시작하기</button>
+      <div class="row">
+        <button id="btn-altar-title">룬 제단</button>
+        <button id="btn-stories" class="hidden">이야기 다시 보기</button>
+      </div>
+      <div class="row">
+        <button id="btn-howto">놀이 방법</button>
+        <button id="btn-settings-title">설정</button>
+      </div>
+    </div>
+    <p class="shards-line">가진 룬 조각 <b class="shard-ic" aria-hidden="true">❖</b> <b id="title-shards">0</b></p>
+    <p class="rotate-hint">휴대폰을 가로로 돌리면 더 넓게 볼 수 있어요.</p>
+  </div>
+</div>
+
+<!-- 조작법 -->
+<div id="screen-howto" class="screen dim hidden">
+  <div class="panel">
+    <h2>놀이 방법</h2>
+    <table class="howto">
+      <tr class="hd"><th></th><th>터치</th><th>키보드</th></tr>
+      <tr><th>이동</th><td>화면 왼쪽을 누르고 끌기</td><td><kbd>W A S D</kbd> 또는 방향키</td></tr>
+      <tr><th>시야 돌리기</th><td>화면 오른쪽을 누르고 끌기</td><td>마우스 움직이기</td></tr>
+      <tr><th>대시</th><td>대시 버튼</td><td><kbd>Shift</kbd></td></tr>
+      <tr><th>점프·비행</th><td>짧게 누르면 점프(2번까지), 공중에서 꾹 누르면 비행</td><td><kbd>Space</kbd></td></tr>
+      <tr><th>충격 강하</th><td>강하 버튼 (공중에서 쓰면 2배!)</td><td><kbd>E</kbd></td></tr>
+      <tr><th>지식의 폭풍</th><td>폭풍 버튼 (게이지가 차면 빛나요)</td><td><kbd>Q</kbd></td></tr>
+      <tr><th>일시정지</th><td>오른쪽 위 버튼</td><td><kbd>Esc</kbd></td></tr>
+    </table>
+    <ul class="tips">
+      <li>공격은 저절로 나가요. 가까운 적을 노려요.</li>
+      <li>터치로 할 때는 시야를 돌리지 않아도 카메라가 가는 방향을 따라와요.</li>
+      <li>레벨이 오르면 카드를 고르고 문제를 맞혀야 힘을 얻어요.</li>
+      <li>미니맵의 <b class="amber-t">호박색 표시</b>는 보물상자와 도전의 비석이에요.</li>
+      <li>거인의 가슴에 있는 <b class="amber-t">룬 핵</b>을 맞히면 2배 피해! 점프와 비행으로 높이 올라가 보세요.</li>
+      <li>거인과 너무 오래 싸우면 거인이 <b class="amber-t">분노</b>해서 더 빠르고 세져요.</li>
+      <li>스테이지는 3개예요. 앞 스테이지를 깨야 다음 스테이지가 열려요.</li>
+      <li>한 판이 끝나면 이기든 지든 <b class="amber-t">룬 조각</b>을 받아요. 문제를 많이 맞힐수록 더 많이! <b class="amber-t">룬 제단</b>에서 영원히 강해질 수 있어요.</li>
+    </ul>
+    <div class="actions"><button class="big amber" data-close="screen-howto">알겠어요</button></div>
+  </div>
+</div>
+
+<!-- 설정 -->
+<div id="screen-settings" class="screen dim hidden">
+  <div class="panel">
+    <h2>설정</h2>
+    <label class="set-row"><span>화면 흔들림</span><input type="checkbox" id="set-shake"></label>
+    <label class="set-row"><span>소리</span><input type="checkbox" id="set-sound"></label>
+    <label class="set-row"><span>시야각 <b id="set-fov-val">70</b>°</span><input type="range" id="set-fov" min="60" max="90" step="1"></label>
+    <label class="set-row kbd-only"><span>마우스로 시야 돌리기</span><input type="checkbox" id="set-mouselook"></label>
+    <label class="set-row"><span>시야 돌리는 빠르기</span><input type="range" id="set-looksens" min="0.5" max="2" step="0.1"></label>
+    <p class="hint">어지러우면 화면 흔들림을 끄고 시야각을 넓혀 보세요.<span class="kbd-only"> 마우스로 시야 돌리기를 끄면 카메라가 가는 방향을 알아서 따라와요.</span></p>
+    <div class="actions"><button class="big amber" data-close="screen-settings">닫기</button></div>
+  </div>
+</div>
+
+<!-- 스테이지 지도 -->
+<div id="screen-map" class="screen dim hidden">
+  <div class="panel wide map-panel">
+    <h2>스테이지 지도</h2>
+    <div class="map-top">
+      <div class="map-sel"><span class="k">문제 범위</span> <span id="map-sel-text">-</span></div>
+      <div class="shards-pill">룬 조각 <b class="shard-ic" aria-hidden="true">❖</b> <b id="map-shards">0</b></div>
+    </div>
+    <div id="stage-cards" class="stage-cards"></div>
+    <div class="actions">
+      <button id="btn-map-units">단원 바꾸기</button>
+      <button id="btn-altar-map">룬 제단</button>
+      <button id="btn-map-back">처음으로</button>
+    </div>
+  </div>
+</div>
+
+<!-- 룬 제단 -->
+<div id="screen-altar" class="screen dim hidden">
+  <div class="panel wide altar-panel">
+    <h2>룬 제단</h2>
+    <p class="altar-sub">모은 룬 조각을 바치면 영원히 강해져요. 쓰러져도 강화는 그대로 남아요.</p>
+    <div class="shards-pill big-pill">가진 룬 조각 <b class="shard-ic" aria-hidden="true">❖</b> <b id="altar-shards">0</b></div>
+    <div id="altar-list" class="altar-list"></div>
+    <div class="actions">
+      <button id="btn-altar-back" class="big amber">돌아가기</button>
+    </div>
+  </div>
+</div>
+
+<!-- 이야기 다시 보기 -->
+<div id="screen-stories" class="screen dim hidden">
+  <div class="panel">
+    <h2>이야기 다시 보기</h2>
+    <div id="story-list" class="story-list"></div>
+    <div class="actions"><button id="btn-stories-back" class="big amber">돌아가기</button></div>
+  </div>
+</div>
+
+<!-- 스테이지 준비 -->
+<div id="screen-prep" class="screen hidden"><div class="loading">불러오는 중…</div></div>
+
+<!-- 레벨업 카드 -->
+<div id="screen-cards" class="screen dim hidden">
+  <div class="cards-wrap">
+    <h2 class="lvup-title">레벨 업!</h2>
+    <p class="lvup-sub">힘을 하나 고르세요. 문제를 맞히면 얻을 수 있어요.</p>
+    <div id="cards"></div>
+  </div>
+</div>
+
+<!-- 일시정지 -->
+<div id="screen-pause" class="screen dim hidden">
+  <div class="panel">
+    <h2>잠깐 멈춤</h2>
+    <div id="pause-build" class="build"></div>
+    <div class="menu">
+      <button id="btn-resume" class="big amber">계속하기</button>
+      <button id="btn-settings-pause" class="big">설정</button>
+      <button id="btn-quit" class="big">그만하고 처음으로</button>
+    </div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<div id="screen-result" class="screen dim hidden">
+  <div class="panel wide">
+    <div id="result-stage" class="result-stage"></div>
+    <h2 id="result-title">탈출 성공!</h2>
+    <div id="result-stats" class="stats"></div>
+    <h3>얻은 룬 조각</h3>
+    <div id="result-shards" class="shard-table"></div>
+    <h3>단원별 정답률</h3>
+    <div id="result-units"></div>
+    <h3>틀린 문제 다시 보기</h3>
+    <div id="result-wrong"></div>
+    <div class="actions">
+      <button id="btn-next" class="big amber hidden">다음 스테이지</button>
+      <button id="btn-again" class="big amber">다시 도전</button>
+      <button id="btn-altar-result" class="big">룬 제단</button>
+      <button id="btn-map-result" class="big">스테이지 지도</button>
+      <button id="btn-home" class="big">처음으로</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-loading" class="screen"><div class="loading">거인의 땅으로 가는 중…</div></div>
+<div id="fatal" class="hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

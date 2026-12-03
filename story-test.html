@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>카툰 이야기 시험 페이지 — 거인의 땅</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  body { margin: 0; padding: 20px; background: #071a1b; color: #e6f2ef; font: 16px/1.5 "Pretendard Variable", system-ui, "Malgun Gothic", sans-serif; }
+  h1 { margin: 0 0 4px; font-size: 22px; color: #ffcf6e; }
+  p.note { margin: 0 0 16px; color: #9fc3bd; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .row button { min-height: 48px; padding: 0 16px; border-radius: 10px; border: 2px solid #24504e; background: #10302f; color: inherit; font: inherit; cursor: pointer; }
+  .row button.main { background: #f3b54a; color: #2a1a00; border-color: #f3b54a; font-weight: 700; }
+  pre { margin: 0; padding: 12px; min-height: 200px; max-height: 50vh; overflow: auto; background: #0b2224; border: 1px solid #24504e; border-radius: 10px; white-space: pre-wrap; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>카툰 이야기 시험 페이지</h1>
+<p class="note">js/story.js 만 따로 띄워 봅니다. 눌러서/스페이스/엔터/→ 다음, ← 앞 칸, Esc 또는 「건너뛰기」로 끝.</p>
+
+<div class="row" id="scenes"></div>
+<div class="row">
+  <button id="queue">두 장면 연달아 (intro → s1clear, 대기열 확인)</button>
+  <button id="unknown">없는 장면 id</button>
+  <button id="preload">preloadStory 전부</button>
+</div>
+<pre id="out"></pre>
+
+<script type="module">
+  import { SCENES } from './js/storydata.js';
+  import { playStory, preloadStory, isStoryOpen } from './js/story.js';
+
+  const out = document.getElementById('out');
+  const log = (s) => { out.textContent = `${new Date().toLocaleTimeString()}  ${s}\n` + out.textContent; };
+
+  // 게임처럼 window 에 키 리스너를 달아, 이야기 중에 키가 새는지 본다
+  window.addEventListener('keydown', (e) => log(`(게임 쪽) keydown ${e.code}`));
+  window.addEventListener('keyup', (e) => log(`(게임 쪽) keyup ${e.code}`));
+
+  // 소리 흉내 (실제 게임에서는 audio.js 의 객체를 넘긴다)
+  const audio = { play: (n) => log(`audio.play('${n}')`) };
+
+  const box = document.getElementById('scenes');
+  for (const s of SCENES) {
+    const b = document.createElement('button');
+    b.className = 'main';
+    b.textContent = `${s.id} · ${s.title}`;
+    b.onclick = async () => {
+      log(`playStory('${s.id}') 시작`);
+      const t = performance.now();
+      await playStory(s.id, { audio });
+      log(`playStory('${s.id}') 끝 (${((performance.now() - t) / 1000).toFixed(1)}초), isStoryOpen=${isStoryOpen()}`);
+    };
+    box.append(b);
+  }
+  document.getElementById('queue').onclick = async () => {
+    const a = playStory('intro', { audio }).then(() => log('첫째(intro) 끝'));
+    const b = playStory('s1clear', { audio }).then(() => log('둘째(s1clear) 끝'));
+    log(`두 번 호출함, isStoryOpen=${isStoryOpen()}`);
+    await Promise.all([a, b]);
+    log('둘 다 끝');
+  };
+  document.getElementById('unknown').onclick = async () => {
+    await playStory('nope');
+    log(`없는 id 는 바로 끝남, isStoryOpen=${isStoryOpen()}`);
+  };
+  document.getElementById('preload').onclick = async () => {
+    const t = performance.now();
+    await Promise.all(SCENES.map((s) => preloadStory(s.id)));
+    log(`preloadStory 전부 끝 (${Math.round(performance.now() - t)}ms)`);
+  };
+  window.__story = { playStory, preloadStory, isStoryOpen };
+</script>
+</body>
+</html>
