@@ -1,6 +1,6 @@
 // main.js — 부트, 화면 전환(타이틀→스테이지 지도→플레이→결과), 게임 루프, 문제 연결, 스테이지·룬 제단·이야기
 import { createWorld, makeRng } from './world.js';
-import { STAGES, UPGRADES, stageById } from './stages.js';
+import { STAGES, UPGRADES, stageById, ENEMY_GROWTH, GROWTH_MAX_MIN } from './stages.js';
 import { createMeta, josa } from './meta.js';
 import { createHazards } from './hazards.js';
 import { createInput } from './input.js';
@@ -49,6 +49,9 @@ const meta = createMeta();
 G.meta = meta;
 G.mods = meta.mods();
 G.progress = () => (G.phase === 'survive' ? Math.min(1, G.time / G.survivalDuration) : 1);
+// 몬스터 강화: 1분이 지날 때마다 체력·피해 × 1.2 (stages.js 의 ENEMY_GROWTH). 빠른 점검 모드에서는 9초가 1분.
+const growthMinutes = () => Math.min(GROWTH_MAX_MIN, Math.floor(G.time / (PARAMS.fast ? 9 : 60)));
+G.growth = () => Math.pow(1 + ENEMY_GROWTH, growthMinutes());
 G.xpBuff = () => (G.stoneBuffT > 0 ? 1.5 : 1);
 G.addUlt = (v) => { G.ult = Math.min(1, G.ult + v); };
 G.shake = (a) => G.world.shake(a);
@@ -233,15 +236,45 @@ function showMap() {
 }
 
 // ---------- 룬 제단 (타이틀·지도·결과 위에 겹쳐 뜬다) ----------
+let altarBusy = false;
+function altarMsg(text, kind) {
+  const m = $('altar-msg');
+  m.textContent = text || '';
+  m.className = 'altar-msg' + (text ? (kind ? ' ' + kind : '') : ' hidden');
+}
+// 강화: 문제를 맞혀야 룬 조각을 쓰고 강해진다. 틀리면 조각은 그대로 (다시 도전할 수 있다).
+async function buyUpgrade(id) {
+  if (altarBusy || !meta.canBuy(id)) return;
+  G.audio.ensure();
+  altarBusy = true;
+  const u = UPGRADES.find((x) => x.id === id);
+  try {
+    if (!getSel()) {
+      // 타이틀에서 바로 제단에 온 경우: 문제를 낼 학년·단원부터 고른다
+      const ok = await chooseUnits();
+      showTitle(); openAltar();
+      if (!ok) { altarMsg('학년과 단원을 골라야 강화 문제를 낼 수 있어요', 'bad'); return; }
+    }
+    altarMsg('');
+    const q = { mode: 'chest', title: `「${u.name}」 강화 문제 — 맞히면 강화돼요` };
+    let r;
+    try { r = await quiz.ask(q); }
+    catch (e) { console.warn('[거인의 땅] 문제 모듈 ask() 실패 → 임시 문제', e); r = await stubQuiz.ask(q); }
+    if (r && r.correct === true && meta.buy(id)) {
+      G.mods = meta.mods();
+      G.audio.play('chest');
+      altarMsg(`정답! 「${u.name}」 ${meta.level(id)}단계가 됐어요`, 'good');
+    } else {
+      G.audio.play('wrong');
+      altarMsg('아쉬워요! 룬 조각은 그대로예요. 다시 도전해 봐요', 'bad');
+    }
+  } finally {
+    altarBusy = false;
+    if (isShown('screen-altar')) { renderAltar(id); refreshShards(); }
+  }
+}
 function renderAltar(focusId) {
-  G.hud.renderAltar(UPGRADES, meta, (id) => {
-    G.audio.ensure();
-    if (!meta.buy(id)) return;
-    G.mods = meta.mods();
-    G.audio.play('chest');
-    renderAltar(id);
-    refreshShards();
-  });
+  G.hud.renderAltar(UPGRADES, meta, buyUpgrade);
   if (focusId) {
     const b = document.querySelector(`#altar-list .al-buy[data-id="${focusId}"]`);
     (b && !b.disabled ? b : $('btn-altar-back')).focus({ preventScroll: true });
@@ -249,6 +282,7 @@ function renderAltar(focusId) {
 }
 function openAltar() {
   G.audio.ensure();
+  altarMsg('');
   renderAltar();
   $('screen-altar').classList.remove('hidden');
   $('screen-altar').querySelector('.panel').scrollTop = 0;
@@ -338,12 +372,17 @@ function bindUi() {
   $('btn-map-units').addEventListener('click', async () => { G.audio.ensure(); await chooseUnits(); showMap(); });
   $('btn-altar-map').addEventListener('click', openAltar);
   $('btn-map-back').addEventListener('click', showTitle);
-  $('btn-altar-back').addEventListener('click', closeAltar);
+  $('btn-altar-back').addEventListener('click', () => { if (!altarBusy) closeAltar(); });
   $('btn-again').addEventListener('click', () => beginStage(G.stage.id, { force: true }));
   $('btn-next').addEventListener('click', () => { const n = STAGES.find((s) => s.id === G.stage.id + 1); if (n) beginStage(n.id); });
   $('btn-altar-result').addEventListener('click', openAltar);
   $('btn-map-result').addEventListener('click', () => { quitToTitle(); showMap(); });
   $('btn-home').addEventListener('click', quitToTitle);
+  $('btn-fullscreen').addEventListener('click', () => setFullscreen(!fsEl()));
+  $('set-fullscreen').addEventListener('change', (e) => setFullscreen(e.target.checked));
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  document.addEventListener('webkitfullscreenchange', syncFullscreen);
+  syncFullscreen();
   const shake = $('set-shake'), sound = $('set-sound'), fov = $('set-fov');
   shake.checked = settings.shake; sound.checked = settings.sound; fov.value = settings.fov; $('set-fov-val').textContent = settings.fov;
   shake.addEventListener('change', () => { settings.shake = shake.checked; saveSettings(); });
@@ -360,9 +399,41 @@ function bindUi() {
   lookSens.addEventListener('input', () => { settings.lookSens = +lookSens.value; saveSettings(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && G.state === 'play') pause(); });
 }
-function openSettings() { $('screen-settings').classList.remove('hidden'); }
+function openSettings() { syncFullscreen(); $('screen-settings').classList.remove('hidden'); }
+
+// ---------- 전체화면 (타이틀 구석 버튼 · 설정) ----------
+// 주소창과 탭을 숨겨 화면을 넓게 쓴다. 지원하지 않는 기기(아이폰 사파리 등)에서는 버튼을 감춘다.
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fsSupported = () => {
+  const de = document.documentElement;
+  return !!(de.requestFullscreen || de.webkitRequestFullscreen) && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled ?? false);
+};
+function syncFullscreen() {
+  const on = !!fsEl(), ok = fsSupported();
+  $('btn-fullscreen').classList.toggle('hidden', !ok);
+  $('row-fullscreen').classList.toggle('hidden', !ok);
+  $('set-fullscreen').checked = on;
+  $('btn-fullscreen').textContent = on ? '전체화면 끄기' : '전체화면';
+  $('btn-fullscreen').setAttribute('aria-pressed', String(on));
+}
+async function setFullscreen(on) {
+  const de = document.documentElement;
+  try {
+    if (on && !fsEl()) {
+      await (de.requestFullscreen ? de.requestFullscreen({ navigationUI: 'hide' }) : de.webkitRequestFullscreen());
+      // 휴대폰·태블릿은 가로로 고정해 본다 (안 되는 기기는 그냥 넘어간다)
+      try { await screen.orientation.lock('landscape'); } catch { /* 무시 */ }
+    } else if (!on && fsEl()) {
+      await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen());
+    }
+  } catch (e) {
+    console.warn('[거인의 땅] 전체화면으로 바꾸지 못했어요', e);
+  }
+  syncFullscreen();
+}
 
 function onPauseKey() {
+  if (altarBusy) return;   // 강화 문제를 푸는 중
   if (G.state === 'story' || G.state === 'loading' || G.state === 'select') return;   // 이야기·준비·단원 고르기 화면은 스스로 처리
   if (!$('screen-settings').classList.contains('hidden')) { $('screen-settings').classList.add('hidden'); return; }
   if (!$('screen-howto').classList.contains('hidden')) { $('screen-howto').classList.add('hidden'); return; }
@@ -399,7 +470,7 @@ function startRun(stage = G.stage) {
   G.phase = 'survive'; G.time = 0; G.kills = 0; G.ult = 0; G.stoneBuffT = 0; G.spawning = true;
   G.runCorrect = 0; G.revivesLeft = G.mods.revives; G.giantFightT = 0;
   events.length = 0; eventBusy = false; hitstopT = 0;
-  runFlags = { gob1: false, gob2: false, sil: false, warn: false, elites: 0 };
+  runFlags = { gob1: false, gob2: false, sil: false, warn: false, elites: 0, grow: 0 };
   G.player.reset(); G.weapons.reset(); G.enemies.reset(); G.giant.reset(); G.objects.reset(); G.skills.reset(); G.hazards.reset();
   G.player.xpMul = (PARAMS.fast ? 3 : 1) * (play.xp || 1) * G.mods.xp;
   G.player.hp = G.player.maxHp;   // 「튼튼한 몸」으로 늘어난 최대 체력까지 꽉 채워서 시작
@@ -472,17 +543,18 @@ function startGiant() {
   G.giant.spawn(hp);
   G.player.frozen = true;
   G.hud.letterbox(true);
-  G.hud.toast(`${josa(G.stage.giant, '이', '가')} 깨어났다!`, 'big');
-  G.audio.play('roar');
+  G.hud.toast(`${josa(G.stage.giant, '이', '가')} 눈을 뜬다!`, 'big');
+  G.audio.play('warn');
   G.world.cam.override = introCam;
   updateIntroCam();
 }
 function updateIntroCam() {
+  if (G.giant.introView(introCam)) return;   // 깨어나서 일어서는 동안은 거인 쪽에서 비춘다
   const P = G.player, gx = G.giant.x, gz = G.giant.z;
   let dx = P.x - gx, dz = P.z - gz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
   introCam.x = P.x + dx * 9 - dz * 3; introCam.y = P.y + 2.5; introCam.z = P.z + dz * 9 + dx * 3;
   const r = Math.hypot(introCam.x, introCam.z); if (r > 92) { introCam.x *= 92 / r; introCam.z *= 92 / r; }
-  introCam.lx = gx; introCam.ly = 8.5; introCam.lz = gz;
+  introCam.lx = gx; introCam.ly = 8.5 + Math.min(18, G.giant.S.y * 0.8); introCam.lz = gz;   // 뛰어오는 거인을 따라 올려다본다
 }
 function onGiantReady() {
   G.player.frozen = false;
@@ -535,7 +607,7 @@ async function doLevelUp() {
     if (G.state !== 'event') return;
   }
   G.weapons.applyCard(card);
-  G.hud.toast(card.kind === 'heal' ? '체력 회복!' : `${card.name} Lv.${G.weapons.lv[card.id]}`, 'good');
+  G.hud.toast(card.kind === 'heal' ? '체력 회복!' : card.kind === 'evolve' ? `${card.name} 진화!` : G.weapons.label(card.id), card.kind === 'evolve' ? 'big' : 'good');
   G.world.ring(G.player.x, 0.2, G.player.z, 0.5, 4, 0.5, 0x8ff5e8);
 }
 async function doProp(prop) {
@@ -586,14 +658,19 @@ function step(dt) {
     // 엘리트(대장): 2분마다 한 마리 (거인이 깨어나기 직전에는 내보내지 않는다)
     const eliteEvery = PARAMS.fast ? 18 : ((G.stage.play && G.stage.play.eliteEvery) || 120);
     if (G.time >= eliteEvery * (runFlags.elites + 1) && G.survivalDuration - G.time > 5) { runFlags.elites++; G.enemies.spawnElite(); }
-    if (!runFlags.sil && f >= 0.5) { runFlags.sil = true; G.giant.showSilhouette(); G.hud.toast('멀리서 무언가 커다란 것이 걷고 있어요…'); }
-    if (!runFlags.warn && G.survivalDuration - G.time <= 10) { runFlags.warn = true; G.hud.toast(`땅이 흔들려요… ${josa(G.stage.giant, '이', '가')} 깨어나요!`, 'bad'); G.shake(0.3); }
+    if (!runFlags.sil && f >= 0.5) { runFlags.sil = true; if (G.giant.stir()) G.hud.toast('산에 기대어 잠든 거인이 뒤척여요…'); }
+    if (!runFlags.warn && G.survivalDuration - G.time <= 10) { runFlags.warn = true; G.hud.toast(`땅이 흔들려요… ${josa(G.stage.giant, '이', '가')} 깨어나요!`, 'bad'); G.shake(0.3); G.giant.stir(); }
     if (G.time >= G.survivalDuration) startGiant();
   } else if (G.phase === 'giant' && G.giant.active && G.giant.state !== 'intro' && G.giant.state !== 'dying') {
     // 거인전이 길어지면 분노
     G.giantFightT += dt;
     const at = G.stage.play && G.stage.play.enrageAt;
     if (at && !G.giant.enraged && G.giantFightT >= at && G.giant.enrage()) G.hud.toast('거인이 분노했다!', 'big');
+  }
+  // 1분마다 몬스터가 20% 강해진다는 것을 알려 준다 (거인 등장 장면 중에는 알림을 미룬다)
+  if (growthMinutes() > runFlags.grow && !P.frozen) {
+    runFlags.grow = growthMinutes();
+    G.hud.toast(`몬스터가 더 강해졌어요! 힘 ×${G.growth().toFixed(1)}`, 'bad');
   }
   G.stoneBuffT = Math.max(0, G.stoneBuffT - dt);
   P.update(dt, G.input, G.world.cam.yaw);

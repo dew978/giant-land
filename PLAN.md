@@ -45,6 +45,7 @@ giant-land/
   js/giant.js       거인 모델·패턴·그로기
   js/weapons.js     자동 무기 4종, 패시브 4종, 업그레이드 카드
   js/skills.js      액티브 스킬, 궁극기
+  js/storm.js       궁극기 「지식의 폭풍」의 용오름 두 개 (모습과 피해)
   js/objects.js     보물상자, 도전의 비석, 보따리 도깨비, 포탈, 경험치 조각
   js/hud.js         HUD, 미니맵, 일시정지, 결과 화면
   js/audio.js       WebAudio 합성 효과음 (파일 없음)

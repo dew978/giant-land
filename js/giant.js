@@ -1,10 +1,27 @@
-// giant.js — 바위 거인: 모델, 걸음, 패턴(발 구르기·내려치기·바위 던지기), 그로기·쓰러짐, 2:30 실루엣
+// giant.js — 바위 거인: 모델, 산에 기대어 잠든 모습과 깨어나는 장면, 걸음, 패턴(발 구르기·내려치기·바위 던지기), 그로기·쓰러짐
 import * as THREE from 'three';
-import { lambert, makeShadow, MAP_R } from './world.js';
+import { lambert, makeShadow, MAP_R, GIANT_SEAT } from './world.js';
 import { buildGiantRig } from './models.js';
 
 const THRESH = [0.66, 0.33, 0];
 const WARN = 1.2;
+// 깨어나는 장면의 시간표(초): 눈에 빛 → 일어섬 → 포효 → 웅크림 → 뛰어오름 → 쿵 → 싸움 시작
+const T_EYES = 1.5, T_RISE = 2.4, T_ROAR = 4.7, T_CROUCH = 5.6, T_LEAP = 6.0, T_LAND = 7.4, T_READY = 8.7;
+const CORE_ASLEEP = 0x6e5326;
+const STIR = 3.2;         // 잠결에 뒤척이는 시간
+const STAND_FWD = 6;      // 일어서며 산에서 걸어 나오는 거리
+// 앉아서 자는 자세 (다리를 앞으로 뻗고, 등은 산에 기대고, 고개는 떨군다)
+function sleepPose(T, t) {
+  Object.assign(T, basePose());
+  T.hipL = -1.5; T.hipR = -1.42; T.kneeL = 0.06; T.kneeR = 0.2; T.pelvisY = 1.45;
+  T.lean = -0.34 + Math.sin(t * 1.3) * 0.025; T.headX = 0.55 + Math.sin(t * 1.3 + 0.6) * 0.04;
+  T.shL = -0.5; T.shR = -0.42; T.elL = -0.5; T.elR = -0.6; T.armZ = 0.2;
+}
+function glyphTex(draw) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  draw(c.getContext('2d'));
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 
 // ---------- 모델 ----------
 function buildGiant(M) {
@@ -105,6 +122,11 @@ export function createGiant(G) {
   const codeP = P, rigs = new Map();
   function setLook(look, A) {
     const md = look && A[look.giant];
+    if (look && look.cliff !== undefined) {
+      mountMat.color.set(look.cliff).multiplyScalar(0.92);
+      mountCap.color.set(look.cliff).lerp(_white, 0.34);
+      rockMat.color.set(look.cliff).lerp(_grey, 0.45);
+    }
     let next = codeP;
     if (md) {
       if (!rigs.has(look.giant)) { const r = buildGiantRig(md, M, { gain: look.giantGain, glow: look.giantGlow }); r.root.visible = false; scene.add(r.root); rigs.set(look.giant, r); }
@@ -118,16 +140,92 @@ export function createGiant(G) {
   }
   const shadow = makeShadow(13); shadow.visible = false; scene.add(shadow);
 
-  // 실루엣 (2:30 연출)
-  const sil = (() => {
-    const dark = new THREE.MeshBasicMaterial({ color: 0x07181a, fog: false });
-    const glow = new THREE.MeshBasicMaterial({ color: 0xffb347, fog: false });
-    const SM = { stone: dark, stone2: dark, moss: dark, rune: dark, core: glow, halo: new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0.4, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }), eye: glow };
-    const S = buildGiant(SM);
-    S.root.visible = false; S.root.scale.setScalar(1.7);
-    scene.add(S.root);
-    return { P: S, t: 0, active: false, a0: 0, phase: 0, cur: basePose(), tgt: basePose() };
-  })();
+  // ---------- 잠든 자리: 산, 무너질 바위, Zzz, 눈빛 ----------
+  // 산과 바위는 자리(GIANT_SEAT)가 맵 북쪽(+z) 끝이라고 보고 놓는다: 뒤 = +z, 앞(맵 가운데) = -z.
+  const SEAT = GIANT_SEAT;
+  const _white = new THREE.Color(0xffffff), _grey = new THREE.Color(0x8a8f86), _h = new THREE.Vector3();
+  const mountMat = lambert(0x47716a), mountCap = lambert(0x6f9a8c), rockMat = lambert(0x6a7f78);
+  const mount = new THREE.Group(); mount.position.set(SEAT.x, 0, SEAT.z); scene.add(mount);
+  // 봉우리: [x, z, 밑반지름, 높이]
+  for (const [x, z, r, h] of [[0, 17, 15, 36], [-13, 15, 12, 26], [13, 16, 12, 28], [-25, 18, 10, 17], [25, 19, 10, 20], [-6, 26, 15, 30], [9, 27, 14, 25]]) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7, 1), mountMat);
+    m.position.set(x, h / 2 - 1, z); m.rotation.y = x * 0.37 + 0.2; mount.add(m);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(r * 0.37, h * 0.34, 7, 1), mountCap);
+    c.position.set(x, h * 0.83 - 0.95, z); c.rotation.y = m.rotation.y; mount.add(c);
+  }
+  // 거인 위와 둘레에 얹힌 바위. 일어설 때 차례로 굴러떨어져 부서진다. [x, y, z, 크기, 떨어지는 때(초)]
+  const boulders = [[-4.7, 5.6, 1.4, 2.4, 0.15], [4.9, 5.1, 1.7, 2.2, 0.35], [0.4, 10.6, 3.6, 2.7, 0.6], [0.6, 2.7, -3.4, 1.2, 0.05], [-4.6, 1.1, -4.2, 1.7, 0.9], [4.7, 1.0, -5.2, 1.5, 1.1], [-8.5, 3.2, 3.2, 2.6, 0.75], [8.8, 3.0, 3.6, 2.4, 1.3]].map(([x, y, z, r, at], i) => {
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), rockMat);
+    m.rotation.set(i * 1.3, i * 2.1, i * 0.7); mount.add(m);
+    return { m, home: [x, y, z], r, at, st: 0, vx: 0, vy: 0, vz: 0 };
+  });
+  function resetBoulders() { for (const b of boulders) { b.st = 0; b.m.visible = true; b.m.position.set(...b.home); b.m.scale.setScalar(1); } }
+  function dropBoulder(b) {
+    if (b.st) return;
+    b.st = 1;
+    const side = Math.sign(b.home[0]) || (Math.random() < 0.5 ? -1 : 1);
+    b.vx = side * (4 + Math.random() * 5); b.vy = 3 + Math.random() * 4; b.vz = -(2 + Math.random() * 6);
+    G.world.debris(SEAT.x + b.home[0], b.home[1], SEAT.z + b.home[2], 0x8a8f86, 6, 6, 1.3);
+  }
+  function hideBoulders() { for (const b of boulders) { b.st = 2; b.m.visible = false; } }
+  function updateBoulders(dt) {
+    for (const b of boulders) {
+      if (b.st !== 1) continue;
+      b.vy -= 32 * dt;
+      const q = b.m.position; q.x += b.vx * dt; q.y += b.vy * dt; q.z += b.vz * dt;
+      b.m.rotation.x += dt * 4; b.m.rotation.z += dt * 3;
+      if (q.y < b.r * 0.45) {
+        b.st = 2; b.m.visible = false;
+        const wx = SEAT.x + q.x, wz = SEAT.z + q.z;
+        G.world.debris(wx, 0.6, wz, 0x8a8f86, 12, 8, 1.5);
+        G.world.burst('dust', wx, 1, wz, 1.6, 4.2, 0.7, b.vx * 0.3, 1.5, b.vz * 0.3, 2);
+        G.audio.play('rock'); G.shake(0.3);
+      }
+    }
+  }
+  // Zzz
+  const zTex = glyphTex((g) => {
+    g.font = '900 104px Jua, "Malgun Gothic", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    g.lineWidth = 16; g.strokeStyle = '#3a2a1a'; g.strokeText('Z', 64, 68); g.fillStyle = '#fff6dc'; g.fillText('Z', 64, 68);
+  });
+  const zzz = [0, 1, 2].map(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: zTex, transparent: true, depthWrite: false })); sp.visible = false; scene.add(sp); return sp; });
+  function updateZzz(on) {
+    if (on) P.head.getWorldPosition(_h);
+    for (let i = 0; i < 3; i++) {
+      const z = zzz[i];
+      if (!on) { z.visible = false; continue; }
+      const u = (S.t * 0.36 + i / 3) % 1, sc = 1 + u * 2.4;
+      z.visible = true;
+      z.position.set(_h.x + 1.8 + u * 3.4 + Math.sin(u * 9 + i) * 0.4, _h.y + 2.4 + u * 5.5, _h.z - 1 - u * 1.5);
+      z.scale.set(sc, sc, 1);
+      z.material.opacity = Math.sin(u * Math.PI);
+    }
+  }
+  // 눈빛: 깨어날 때 눈에 들어오는 빛 (머리 뒤쪽에서는 보이지 않는다)
+  const glowTex = glyphTex((g) => {
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.22, 'rgba(255,220,130,0.95)'); r.addColorStop(0.55, 'rgba(255,160,50,0.35)'); r.addColorStop(1, 'rgba(255,140,30,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  });
+  const eyeGlow = [0, 1].map(() => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); sp.visible = false; sp.renderOrder = 5; scene.add(sp); return sp; });
+  function updateEyes() {
+    const cam = G.world.camera.position;
+    const marks = [P.eyeL, P.eyeR];
+    for (let i = 0; i < 2; i++) {
+      const sp = eyeGlow[i];
+      if (S.eye <= 0.01 || !P.root.visible) { sp.visible = false; continue; }
+      marks[i].getWorldPosition(_h);
+      const dx = cam.x - _h.x, dy = cam.y - _h.y, dz = cam.z - _h.z, d = Math.hypot(dx, dz) || 1, d3 = Math.hypot(d, dy) || 1;
+      const facing = Math.max(0, Math.min(1, ((dx * Math.sin(S.yaw) + dz * Math.cos(S.yaw)) / d) * 2.5));
+      const o = S.eye * facing;
+      sp.visible = o > 0.01;
+      // 머리에 파묻히지 않게 카메라 쪽으로 살짝 띄운다 (나무·바위 뒤에서는 가려진다)
+      sp.position.set(_h.x + dx / d3 * 0.9, _h.y + dy / d3 * 0.9, _h.z + dz / d3 * 0.9);
+      const sc = 0.8 + 1.0 * S.eye; sp.scale.set(sc, sc, 1);
+      sp.material.opacity = Math.min(1, o);
+    }
+    M.eye.color.setRGB(0.17 + 0.83 * S.eye, 0.14 + 0.68 * S.eye, 0.1 + 0.38 * S.eye);
+  }
 
   // 경고 표시 (바닥)
   const warnMatBase = () => new THREE.MeshBasicMaterial({ color: 0xff4a2a, transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide });
@@ -196,6 +294,7 @@ export function createGiant(G) {
     t: 0, walkP: 0, stepIdx: 0, cool: 2, atk: null, flashT: 0, introT: 0, landed: false,
     cur: basePose(), tgt: basePose(), hitPlayerThisAtk: false, fallK: 0,
     dmgMul: 1, tempo: 1, enraged: false,
+    y: 0, eye: 0, stirT: 0, lx: 0, lz: 0, jx: 0, jz: 0, jh: 10, eyed: false, rose: false, leapt: false, roared: false,
   };
   // 스테이지 배수·분노: 공격 사이 쉬는 시간은 빨라지고(tempo), 분노하면 패턴 1.5배 빠르게·피해 1.5배
   const RAGE_TEMPO = 1.5, RAGE_DMG = 1.5, RAGE_ANIM = 1.2;
@@ -206,55 +305,145 @@ export function createGiant(G) {
   const v = { hipL: new THREE.Vector3(), hipR: new THREE.Vector3(), footL: new THREE.Vector3(), footR: new THREE.Vector3(), core: new THREE.Vector3(), chest: new THREE.Vector3(), fistL: new THREE.Vector3(), fistR: new THREE.Vector3() };
 
   function reset() {
-    S.active = false; S.state = 'off'; S.atk = null; S.phase = 0; S.landed = false; S.enraged = false;
-    P.root.visible = false; shadow.visible = false; sil.active = false; sil.P.root.visible = false;
+    // 스테이지를 시작하면 거인은 산에 기대어 앉아 자고 있다 (active 가 아니므로 싸움 로직은 돌지 않는다)
+    S.active = false; S.state = 'sleep'; S.atk = null; S.phase = 0; S.landed = false; S.enraged = false;
+    S.x = SEAT.x; S.z = SEAT.z; S.yaw = SEAT.yaw; S.y = 0; S.eye = 0; S.stirT = 0; S.t = 0;
+    S.eyed = S.rose = S.leapt = S.roared = false;
+    P.root.visible = true; shadow.visible = true;
+    resetBoulders();
     clearWarns(); wave.visible = false; W.active = false;
     for (const r of rocks) { r.active = false; r.m.visible = false; }
-    P.root.position.y = 0; P.root.rotation.set(0, 0, 0); P.root.scale.setScalar(1);
-    Object.assign(S.cur, basePose()); applyPose(P, S.cur);
-    M.core.color.set(0xffb347);
+    P.root.position.set(S.x, 0, S.z); P.root.rotation.set(0, S.yaw, 0); P.root.scale.setScalar(1);
+    sleepPose(S.cur, 0); applyPose(P, S.cur);
+    M.core.color.set(CORE_ASLEEP); M.halo.opacity = 0.08;   // 잠든 동안에는 룬 핵도 어둡다
+    shadow.position.set(S.x, 0.05, S.z);
+    updateEyes();
   }
 
-  // ---------- 강림 ----------
+  // ---------- 깨어남 ----------
+  // 잠든 자리에서 눈을 뜨고 일어선 뒤, 플레이어 앞(카메라가 보는 쪽 26칸 앞)으로 뛰어와 내려앉는다.
   function spawn(maxHp) {
     const Pl = G.player, cam = G.world.cam;
     let x = Pl.x + Math.sin(cam.yaw) * 26, z = Pl.z + Math.cos(cam.yaw) * 26;
     const r = Math.hypot(x, z); if (r > 70) { x *= 70 / r; z *= 70 / r; }
-    S.x = x; S.z = z; S.yaw = Math.atan2(Pl.x - x, Pl.z - z);
+    S.lx = x; S.lz = z;
+    S.x = SEAT.x; S.z = SEAT.z; S.yaw = SEAT.yaw; S.y = 0;
     S.hp = S.maxHp = maxHp; S.phase = 0; S.active = true; S.state = 'intro'; S.introT = 0; S.landed = false;
+    S.eyed = S.rose = S.leapt = S.roared = false; S.stirT = 0;
     S.cool = 2.5; S.atk = null;
     const pl = (G.stage && G.stage.play) || {};
     S.dmgMul = pl.giantDmg || 1; S.tempo = pl.giantTempo || 1; S.enraged = false;
-    Object.assign(S.cur, basePose()); Object.assign(S.tgt, basePose());
-    S.cur.shL = S.cur.shR = -2.6; S.cur.kneeL = S.cur.kneeR = 0.3;
     P.root.visible = true; shadow.visible = true;
-    P.root.position.set(S.x, 70, S.z); P.root.rotation.set(0, S.yaw, 0);
-    applyPose(P, S.cur);
-    sil.active = false; sil.P.root.visible = false;
+    updateZzz(false);
   }
-
-  // ---------- 2:30 실루엣 ----------
-  function showSilhouette() {
-    sil.active = true; sil.t = 0;
-    const cy = G.world.cam.yaw;
-    sil.a0 = Math.atan2(Math.cos(cy), Math.sin(cy)) - 0.7;  // 카메라 앞쪽 하늘에서 왼→오른쪽으로
-    sil.P.root.visible = true;
+  // 깨어나는 장면을 비추는 카메라. 뛰어오르기 직전까지만 거인 쪽에서 잡는다 (그 뒤는 main 이 플레이어 쪽에서 잡는다).
+  function introView(c) {
+    if (S.state !== 'intro' || S.introT >= T_LEAP - 0.2) return false;
+    const k = Math.min(1, S.introT / T_ROAR);
+    const fx = Math.sin(SEAT.yaw), fz = Math.cos(SEAT.yaw), d = 19 + 10 * k, sd = 9 - 3 * k;
+    c.x = SEAT.x + fx * d + fz * sd; c.z = SEAT.z + fz * d - fx * sd; c.y = 3.2 + 2.6 * k;
+    c.lx = S.x; c.lz = S.z; c.ly = 5 + S.cur.pelvisY * 0.9;
+    return true;
   }
-  function updateSilhouette(dt) {
-    if (!sil.active) return;
-    sil.t += dt;
-    const k = sil.t / 24;
-    if (k >= 1) { sil.active = false; sil.P.root.visible = false; return; }
-    const a = sil.a0 + k * 1.4, R = 122;
-    const x = Math.cos(a) * R, z = Math.sin(a) * R;
-    sil.P.root.position.set(x, -4, z);
-    sil.P.root.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
-    const prev = Math.floor(sil.phase / Math.PI);
-    sil.phase += dt * 1.5;
-    walkPose(sil.tgt, sil.phase, 1);
-    for (const key of POSE_KEYS) sil.cur[key] = sil.tgt[key];
-    applyPose(sil.P, sil.cur);
-    if (Math.floor(sil.phase / Math.PI) !== prev) { G.audio.play('step', 0.35); G.shake(0.12); }
+  // 잠결에 뒤척임 (버티는 시간의 절반쯤, 그리고 깨어나기 직전에 main 이 부른다)
+  function stir() {
+    if (S.state !== 'sleep') return false;
+    S.stirT = STIR;
+    G.shake(0.3); G.audio.play('step', 0.8);
+    G.world.debris(SEAT.x - 6, 9, SEAT.z + 2, 0x8a8f86, 8, 5, 1.2);
+    G.world.debris(SEAT.x + 6, 8, SEAT.z + 2, 0x8a8f86, 8, 5, 1.2);
+    return true;
+  }
+  function updateSleep(dt) {
+    S.t += dt;
+    const T = S.tgt;
+    sleepPose(T, S.t);
+    if (S.stirT > 0) {
+      S.stirT -= dt;
+      const k = Math.sin(Math.max(0, Math.min(1, (STIR - S.stirT) / STIR)) * Math.PI);   // 0 → 1 → 0
+      T.headX -= 0.55 * k; T.lean += 0.14 * k; T.shL -= 0.6 * k; T.elL -= 0.4 * k; T.sway = Math.sin(S.t * 5) * 0.05 * k;
+      S.eye = S.stirT > 0 ? Math.max(0, k * (0.3 + 0.2 * Math.sin(S.t * 23))) : 0;
+      if (Math.random() < dt * 5) G.world.debris(SEAT.x + (Math.random() - 0.5) * 14, 5 + Math.random() * 6, SEAT.z + 1.5, 0x8a8f86, 2, 4, 1);
+    }
+    settle(dt, 3);
+    updateZzz(S.stirT <= 0);
+  }
+  // 깨어나는 장면 한 프레임 (자세 목표 T 를 채운다). 반환값 = 자세 보간 빠르기
+  const easeIO = (k) => k * k * (3 - 2 * k);
+  function updateIntro(dt, T) {
+    S.introT += dt;
+    const t = S.introT, Pl = G.player;
+    const fx = Math.sin(SEAT.yaw), fz = Math.cos(SEAT.yaw);
+    let rate = 3;
+    if (t < T_RISE) {
+      // 땅이 울리고, 눈에 빛이 들어온다
+      sleepPose(T, S.t);
+      if (t >= T_EYES) {
+        const k = Math.min(1, (t - T_EYES) / 0.55);
+        S.eye = k * (0.8 + 0.2 * Math.sin(t * 38));
+        T.headX = 0.55 - 0.85 * k; T.lean = -0.3 + 0.1 * k;
+        if (!S.eyed) { S.eyed = true; M.core.color.set(0xffb347); M.halo.opacity = 0.35; G.audio.play('crack'); G.shake(0.4); G.world.flash(S.x + fx * 2, 8, S.z + fz * 2, 0.5, 5, 0.4, 0xffd27a); }
+      } else if (Math.random() < dt * 7) {
+        G.world.debris(SEAT.x + (Math.random() - 0.5) * 16, 5 + Math.random() * 8, SEAT.z + 2, 0x8a8f86, 2, 4, 1);
+        G.shake(0.12);
+      }
+    } else if (t < T_ROAR) {
+      // 몸을 숙여 무릎을 세우고 → 산에서 걸어 나오며 일어선다. 얹혀 있던 바위가 굴러떨어진다.
+      S.eye = 1;
+      const k = (t - T_RISE) / (T_ROAR - T_RISE);
+      Object.assign(T, basePose());
+      if (k < 0.42) { T.hipL = T.hipR = -1.05; T.kneeL = T.kneeR = 1.75; T.pelvisY = 3.1; T.lean = 0.62; T.shL = T.shR = -0.8; T.armZ = 0.3; T.headX = 0.15; }
+      else { T.lean = 0.12; T.shL = T.shR = 0.15; T.armZ = 0.22; }
+      const mv = easeIO(Math.min(1, k * 1.15)) * STAND_FWD;
+      S.x = SEAT.x + fx * mv; S.z = SEAT.z + fz * mv;
+      for (const b of boulders) if (t - T_RISE >= b.at) dropBoulder(b);
+      if (!S.rose) { S.rose = true; G.audio.play('boom'); G.shake(0.6); }
+      if (Math.random() < dt * 9) G.world.burst('dust', S.x + (Math.random() - 0.5) * 9, 1 + Math.random() * 3, S.z + (Math.random() - 0.5) * 6, 1.4, 3.8, 0.7, (Math.random() - 0.5) * 4, 2, fz * 3, 2);
+      rate = 2.8;
+    } else if (t < T_CROUCH) {
+      // 포효
+      Object.assign(T, basePose()); T.shL = T.shR = -2.4; T.armZ = 0.6; T.lean = -0.3; T.headX = -0.4;
+      if (!S.roared) { S.roared = true; hideBoulders(); G.audio.play('roar'); G.shake(0.7); G.world.ring(S.x, 0.2, S.z, 2, 22, 0.9, 0xffb347); }
+      rate = 6;
+    } else if (t < T_LEAP) {
+      // 웅크려 힘을 모은다 (뛰어갈 곳을 바라본다)
+      Object.assign(T, basePose()); T.kneeL = T.kneeR = 1.1; T.hipL = T.hipR = -0.5; T.pelvisY = 4.6; T.lean = 0.5; T.shL = T.shR = 0.7; T.armZ = 0.3;
+      const ty = Math.atan2(S.lx - S.x, S.lz - S.z);
+      let d = ty - S.yaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
+      S.yaw += d * Math.min(1, dt * 10);
+      rate = 9;
+    } else if (t < T_LAND) {
+      // 뛰어오른다
+      if (!S.leapt) {
+        S.leapt = true; S.jx = S.x; S.jz = S.z;
+        S.jh = Math.max(9, Math.min(34, 8 + Math.hypot(S.lx - S.x, S.lz - S.z) * 0.24));
+        G.audio.play('dash'); G.shake(0.5);
+        G.world.ring(S.x, 0.2, S.z, 2, 18, 0.7, 0xffffff);
+        G.world.debris(S.x, 0.5, S.z, 0x8a8f86, 22, 10, 1.8);
+      }
+      const k = Math.min(1, (t - T_LEAP) / (T_LAND - T_LEAP));
+      S.x = S.jx + (S.lx - S.jx) * k; S.z = S.jz + (S.lz - S.jz) * k; S.y = Math.sin(k * Math.PI) * S.jh;
+      Object.assign(T, basePose()); T.kneeL = 0.9; T.kneeR = 0.5; T.hipL = -0.7; T.hipR = -0.2; T.shL = T.shR = -2.6; T.armZ = 0.5; T.lean = 0.2;
+      rate = 8;
+    } else {
+      // 쿵! 내려앉고, 한 번 더 포효한 뒤 싸움 시작
+      if (!S.landed) {
+        S.landed = true; S.x = S.lx; S.z = S.lz; S.y = 0;
+        S.yaw = Math.atan2(Pl.x - S.x, Pl.z - S.z);
+        G.audio.play('boom'); G.shake(1); G.hitstop(0.1);
+        G.world.ring(S.x, 0.2, S.z, 2, 30, 1.2, 0xffb347);
+        G.world.ring(S.x, 0.2, S.z, 1, 16, 0.8, 0xffffff);
+        G.world.debris(S.x, 0.5, S.z, 0x8a8f86, 30, 12, 2);
+        G.world.crack(S.x, S.z, 9, 3);
+      }
+      Object.assign(T, basePose());
+      if (t < T_LAND + 0.55) { T.kneeL = T.kneeR = 0.9; T.pelvisY = 5.0; T.lean = 0.5; T.shL = T.shR = -0.6; }
+      else { T.shL = T.shR = -2.4; T.armZ = 0.6; T.lean = -0.3; T.headX = -0.4; if (S.roared) { S.roared = false; G.audio.play('roar'); G.shake(0.5); } }
+      S.eye = 0.6;
+      if (t > T_READY) { S.state = 'walk'; G.onGiantReady(); }
+      rate = 7;
+    }
+    return rate;
   }
 
   // ---------- 패턴 ----------
@@ -405,10 +594,11 @@ export function createGiant(G) {
 
   // ---------- 메인 갱신 ----------
   function update(dt) {
-    updateSilhouette(dt);
     updateWarns(dt);
     updateWave(dt);
     updateRocks(dt);
+    updateBoulders(dt);
+    if (S.state === 'sleep') { updateSleep(dt); return; }
     if (!S.active) return;
     S.t += dt;
     const Pl = G.player;
@@ -417,23 +607,7 @@ export function createGiant(G) {
     let rate = 8;
 
     if (S.state === 'intro') {
-      S.introT += dt;
-      const k = Math.min(1, S.introT / 1.3);
-      P.root.position.y = 70 * (1 - k * k);
-      if (k >= 1 && !S.landed) {
-        S.landed = true;
-        G.audio.play('boom'); G.shake(1); G.hitstop(0.1);
-        G.world.ring(S.x, 0.2, S.z, 2, 30, 1.2, 0xffb347);
-        G.world.ring(S.x, 0.2, S.z, 1, 16, 0.8, 0xffffff);
-        G.world.debris(S.x, 0.5, S.z, 0x8a8f86, 30, 12, 2);
-        Object.assign(T, basePose()); T.kneeL = T.kneeR = 0.9; T.pelvisY = 5.0; T.lean = 0.5; T.shL = T.shR = -0.6;
-      }
-      if (S.landed && S.introT > 2.0) {
-        Object.assign(T, basePose()); T.shL = T.shR = -2.4; T.armZ = 0.6; T.lean = -0.3; T.headX = -0.4;
-        if (!S.roared) { S.roared = true; G.audio.play('roar'); G.shake(0.5); }
-      }
-      if (S.introT > 3.6) { S.state = 'walk'; S.roared = false; G.onGiantReady(); }
-      rate = 6;
+      rate = updateIntro(dt, T);
     } else if (S.state === 'walk') {
       // 플레이어 쪽으로 돌기·걷기
       const ty = Math.atan2(dx, dz);
@@ -477,6 +651,7 @@ export function createGiant(G) {
       Object.assign(T, basePose());
       T.kneeL = T.kneeR = 0.4; T.shL = T.shR = -2.6; T.armZ = 0.9; T.headX = -0.6; T.lean = -0.3;
       const k = Math.min(1, S.dieT / 2.0);
+      S.eye = 0.6 * (1 - k);
       T.tilt = -1.45 * k * k;
       rate = 5;
       if (k >= 1 && !S.fallen) {
@@ -492,18 +667,21 @@ export function createGiant(G) {
         if (Math.random() < 0.5) G.world.debris(S.x - Math.sin(S.yaw) * 6, 1, S.z - Math.cos(S.yaw) * 6, 0xffb347, 2, 5, 1.2);
       }
       if (S.dieT > 4.4) {
-        S.state = 'dead'; S.active = false; P.root.visible = false; shadow.visible = false;
+        S.state = 'dead'; S.active = false; P.root.visible = false; shadow.visible = false; S.eye = 0; updateEyes();
         G.onGiantDefeated();
         return;
       }
     }
 
-    // 자세 보간
+    settle(dt, rate);
+  }
+  // 자세 보간 + 놓일 자리 + 맞는 부위의 위치 갱신 (잠든 동안에도 쓴다)
+  function settle(dt, rate) {
+    const T = S.tgt;
     const k = 1 - Math.exp(-rate * dt);
     for (const key of POSE_KEYS) S.cur[key] += (T[key] - S.cur[key]) * k;
     applyPose(P, S.cur);
-    if (S.state !== 'intro' || S.landed) P.root.position.y = 0;
-    P.root.position.x = S.x; P.root.position.z = S.z;
+    P.root.position.set(S.x, S.y, S.z);
     P.root.rotation.y = S.yaw;
     // 피격 번쩍임
     if (S.flashT > 0) { S.flashT -= dt; const f = S.flashT > 0 ? 0.35 : 0; M.stone.emissive.setRGB(f, f, f); M.stone2.emissive.setRGB(f, f, f); if (P.material) P.material.emissive.setScalar(f > 0 ? 0.75 : (P.glow || 0.16)); }
@@ -514,6 +692,7 @@ export function createGiant(G) {
     P.hipL.getWorldPosition(v.hipL); P.hipR.getWorldPosition(v.hipR);
     P.footL.getWorldPosition(v.footL); P.footR.getWorldPosition(v.footR);
     P.core.getWorldPosition(v.core); P.chest.getWorldPosition(v.chest);
+    updateEyes();
   }
 
   function footstep(dist) {
@@ -602,8 +781,20 @@ export function createGiant(G) {
 
   // 다리 충돌
   const pushRes = { x: 0, z: 0 };
+  // 잠든 거인: 앉은 몸통 + 앞으로 뻗은 두 다리 [x, z, 반지름]
+  const SEAT_COL = (() => {
+    const fx = Math.sin(SEAT.yaw), fz = Math.cos(SEAT.yaw);
+    return [[SEAT.x, SEAT.z, 4.4], [SEAT.x + fx * 5.2 + fz * 1.6, SEAT.z + fz * 5.2 - fx * 1.6, 2.2], [SEAT.x + fx * 5.2 - fz * 1.6, SEAT.z + fz * 5.2 + fx * 1.6, 2.2]];
+  })();
   function pushOut(x, z, r) {
     pushRes.x = x; pushRes.z = z;
+    if (S.state === 'sleep') {
+      for (const c of SEAT_COL) {
+        const dx = pushRes.x - c[0], dz = pushRes.z - c[1], rr = c[2] + r, d2 = dx * dx + dz * dz;
+        if (d2 < rr * rr) { const d = Math.sqrt(d2) || 0.01; pushRes.x = c[0] + dx / d * rr; pushRes.z = c[1] + dz / d * rr; }
+      }
+      return pushRes;
+    }
     if (!S.active || S.state === 'intro' || S.state === 'dying') return pushRes;
     for (const f of [v.footL, v.footR]) {
       const dx = pushRes.x - f.x, dz = pushRes.z - f.z, rr = 1.6 + r, d2 = dx * dx + dz * dz;
@@ -630,14 +821,15 @@ export function createGiant(G) {
   // 디버그: 현재 단계의 체력을 깎아 그로기로
   function killPhase() {
     if (!S.active) return false;
-    if (S.state === 'intro') { S.state = 'walk'; S.landed = true; P.root.position.y = 0; G.onGiantReady(); }
+    if (S.state === 'intro') { M.core.color.set(0xffb347); M.halo.opacity = 0.35; S.state = 'walk'; S.landed = true; S.x = S.lx; S.z = S.lz; S.y = 0; S.eye = 0.6; hideBoulders(); G.onGiantReady(); }
     if (S.state !== 'walk') return false;
     damage(S.hp - THRESH[S.phase] * S.maxHp + 1, 1, S.x, 3, S.z);
     return true;
   }
 
   return {
-    get active() { return S.active; }, S, v, reset, spawn, update, showSilhouette,
+    get active() { return S.active; }, S, v, reset, spawn, update, stir, introView,
+    get sleeping() { return S.state === 'sleep'; }, get solid() { return S.active || S.state === 'sleep'; },
     hitTest, aimPoint, distTo, damage, damageable, finishResult, pushOut, pushPlayer, killPhase, enrage, setLook,
     get enraged() { return S.enraged; },
     get state() { return S.state; }, get hp() { return S.hp; }, get maxHp() { return S.maxHp; }, get phase() { return S.phase; },

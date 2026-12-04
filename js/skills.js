@@ -1,4 +1,5 @@
 // skills.js — 액티브 스킬 「충격 강하」, 궁극기 「지식의 폭풍」
+import { createStorm } from './storm.js';
 export const SKILL_CD = 8;
 // 강하: 내리꽂기 시작한 높이에 따라 범위와 피해가 달라진다 (낮게 날면 좁고 약하게, 높게 날면 넓고 세게).
 //   lowH 이하 = 가장 약함, highH 이상 = 가장 셈. 범위 상한 7.7 = 예전(11)의 70%.
@@ -8,8 +9,9 @@ export const ULT_INVULN = 3;
 export function createSkills(G) {
   const st = { cd: 0, ultInv: 0 };
   const E = G.enemies.E;
+  const storm = createStorm(G);   // 궁극기: 주인공을 감싸고 솟아올라 퍼져 나가는 용오름 둘
 
-  function reset() { st.cd = 0; st.ultInv = 0; }
+  function reset() { st.cd = 0; st.ultInv = 0; storm.reset(); }
 
   function blast(x, z, radius, dmg, big) {
     for (let j = 0; j < E.alive.length; j++) {
@@ -64,21 +66,9 @@ export function createSkills(G) {
     const P = G.player;
     G.ult = 0;
     st.ultInv = ULT_INVULN;
-    let shown = 0;
-    for (let j = 0; j < E.alive.length; j++) {
-      if (!E.alive[j]) continue;
-      const dx = E.x[j] - P.x, dz = E.z[j] - P.z, d = Math.hypot(dx, dz);
-      if (d > 36) continue;
-      if (shown < 14) { G.world.flash(E.x[j], 1, E.z[j], 0.4, 2.2, 0.35, 0xffd28a); shown++; }
-      const k = d > 0.01 ? 1 / d : 0;
-      G.enemies.damage(j, 220 * P.power, dx * k * 10, dz * k * 10, '#ffcf5a');
-    }
-    if (G.giant.damageable() && G.giant.distTo(P.x, P.z) < 45) {
-      const v = G.giant.v;
-      G.giant.damage(180 * P.power, 2, v.core.x, v.core.y, v.core.z);
-    }
-    G.world.flash(P.x, 1, P.z, 2, 34, 0.8, 0xffc56b);
-    for (let i = 0; i < 4; i++) G.world.ring(P.x, 0.2 + i * 0.3, P.z, 1, 10 + i * 9, 0.6 + i * 0.2, i % 2 ? 0xffffff : 0xffb347);
+    // 피해는 폭풍이 퍼져 나가며 닿는 적에게 들어간다 (storm.js)
+    storm.cast(220 * P.power, 180 * P.power);
+    G.world.flash(P.x, 1, P.z, 1.5, 9, 0.5, 0xbff5ea);
     G.audio.play('ult');
     G.hud.screenFlash();
     G.hud.toast('지식의 폭풍!', 'big');
@@ -89,11 +79,12 @@ export function createSkills(G) {
   function update(dt, input) {
     st.cd = Math.max(0, st.cd - dt);
     st.ultInv = Math.max(0, st.ultInv - dt);
+    storm.update(dt);
     if (G.player.frozen) { input.consume('skill'); input.consume('ult'); return; }
     if (input.consume('skill')) useSkill();
     if (input.consume('ult')) useUlt();
   }
   function invulnerable() { return st.ultInv > 0 || G.player.diving; }
 
-  return { st, reset, update, onDiveLand, invulnerable, useUlt };
+  return { st, reset, update, onDiveLand, invulnerable, useUlt, storm };
 }

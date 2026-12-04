@@ -232,7 +232,7 @@ export function createEnemies(G) {
     const f = G.progress();
     const giant = G.phase === 'giant';
     const sp = SP(), hpS = sp.enemyHp || 1, spawnS = sp.spawn || 1;
-    st.hpMul = (giant ? 2.6 : 1 + 2.0 * f) * hpS;
+    st.hpMul = G.growth() * hpS;   // 1분마다 20% 씩 단단해진다
     const buff = G.stoneBuffT > 0 ? 1.6 : 1;
     const want = giant ? Math.round(22 * spawnS) : Math.min(NORMAL_CAP, Math.round((8 + 95 * Math.pow(f, 1.15) + (f > 0.6 ? 15 : 0)) * buff * spawnS));
     st.acc = Math.min(4, st.acc + dt * (2.5 + 9 * f) * buff * spawnS);
@@ -287,7 +287,7 @@ export function createEnemies(G) {
     const P = G.player;
     const f = G.progress();
     const sp = SP();
-    const dmgMul = (1 + 0.5 * f) * (sp.enemyDmg || 1);
+    const dmgMul = G.growth() * (sp.enemyDmg || 1);   // 1분마다 20% 씩 아프게 때린다
     const spdMul = sp.enemySpeed || 1;
     const hold = P.frozen;   // 거인 등장 장면: 남아 있던 몬스터도 멈춰서 지켜본다
     for (let i = 0; i < N; i++) {
@@ -358,7 +358,7 @@ export function createEnemies(G) {
       const kd = Math.exp(-7 * dt); E.kx[i] *= kd; E.kz[i] *= kd;
       if (t !== 1) { const r = G.world.pushOut(x, z, T.r, MAP_R - 1); x = r.x; z = r.z; }
       else { const rr = Math.hypot(x, z); if (rr > MAP_R - 1) { x *= (MAP_R - 1) / rr; z *= (MAP_R - 1) / rr; } }
-      if (G.giant.active) { const r = G.giant.pushOut(x, z, T.r); x = r.x; z = r.z; }
+      if (G.giant.solid) { const r = G.giant.pushOut(x, z, T.r); x = r.x; z = r.z; }
       E.x[i] = x; E.z[i] = z;
       // 너무 멀어지면 앞쪽으로 다시 데려온다 (대장은 체력을 그대로 둔 채 자리만 옮긴다)
       if (dist > 58 && t === ELITE) { const r = ringPos(t, 24, 30); E.x[i] = r.x; E.z[i] = r.z; E.mode[i] = 0; E.act[i] = 3; E.rise[i] = 0; continue; }

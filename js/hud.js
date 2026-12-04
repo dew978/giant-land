@@ -138,11 +138,22 @@ export function createHud(G) {
       if (!E.alive[i] || E.type[i] !== 3) continue;
       mm.fillStyle = '#d58cff'; mm.beginPath(); mm.arc(tx(E.x[i], E.z[i]), ty(E.x[i], E.z[i]), 5, 0, Math.PI * 2); mm.fill();
     }
+    // 전체 자석
+    for (const m of G.objects.magnets) {
+      if (!m.on) continue;
+      const x = tx(m.x, m.z), y = ty(m.x, m.z);
+      mm.fillStyle = '#6ff5e0'; mm.strokeStyle = '#ffffff'; mm.lineWidth = 1.5;
+      mm.beginPath(); mm.arc(x, y, 4.5 + Math.sin(performance.now() / 160), 0, Math.PI * 2); mm.fill(); mm.stroke();
+    }
     // 거인
     if (G.giant.active) {
       const pulse = 7 + Math.sin(performance.now() / 150) * 1.5;
       mm.fillStyle = '#ff6a3a'; mm.strokeStyle = '#ffd27a'; mm.lineWidth = 2;
       mm.beginPath(); mm.arc(tx(G.giant.x, G.giant.z), ty(G.giant.x, G.giant.z), pulse, 0, Math.PI * 2); mm.fill(); mm.stroke();
+    } else if (G.giant.sleeping) {
+      // 산에 기대어 잠든 거인
+      mm.fillStyle = '#8a8f86'; mm.strokeStyle = '#ffd27a'; mm.lineWidth = 1.5;
+      mm.beginPath(); mm.arc(tx(G.giant.x, G.giant.z), ty(G.giant.x, G.giant.z), 5.5, 0, Math.PI * 2); mm.fill(); mm.stroke();
     }
     // 포탈
     if (G.objects.portal.open) {
@@ -172,10 +183,10 @@ export function createHud(G) {
     if (G.phase === 'survive') {
       const left = G.survivalDuration - G.time;
       timer = fmtTime(left);
-      sub = left <= 20 ? '거인이 깨어나고 있어요!' : `살아남기 · 처치 ${G.kills}`;
+      sub = left <= 20 ? '거인이 깨어나고 있어요!' : `살아남기 · 처치 ${G.kills} · 몬스터 힘 ×${G.growth().toFixed(1)}`;
       set('tw', left <= 20, (v) => el.timer.classList.toggle('warn', v));
     } else if (G.phase === 'portal') { timer = '탈출!'; sub = '가운데 포탈로 들어가세요'; }
-    else { timer = ''; sub = G.giant.state === 'quiz' ? '' : G.giant.enraged ? '분노한 거인! 공격이 더 빠르고 세요' : '가슴의 룬 핵을 노려요 (2배 피해)'; }   // 거인전: 이름과 체력 막대가 제목을 대신한다
+    else { timer = ''; sub = (G.giant.state === 'quiz' || G.giant.state === 'intro') ? '' : G.giant.enraged ? '분노한 거인! 공격이 더 빠르고 세요' : '가슴의 룬 핵을 노려요 (2배 피해)'; }   // 거인전: 이름과 체력 막대가 제목을 대신한다
     // 숫자마다 칸 너비를 같게 (주아는 숫자 너비가 달라서 그냥 쓰면 시계가 좌우로 떨린다)
     set('timer', timer, (v) => { el.timer.innerHTML = String(v).replace(/\d/g, '<i>$&</i>'); el.timer.classList.toggle('hidden', !v); });
     set('sub', sub, (v) => { el.sub.textContent = v; });
@@ -210,10 +221,13 @@ export function createHud(G) {
       const scr = $('screen-cards'), box = $('cards');
       $('screen-cards').querySelector('.lvup-title').textContent = `레벨 ${G.player.level} 달성!`;
       box.innerHTML = cards.map((c, i) => `
-        <button class="card ${c.isNew ? 'new' : ''}" data-i="${i}" title="${esc(c.desc)}" aria-label="${esc(c.name)}. ${esc(c.desc)}">
+        <button class="card ${c.isNew ? 'new' : ''} ${c.kind === 'evolve' ? 'evo' : ''}" data-i="${i}" aria-label="${esc(c.name)}. ${esc(c.desc)}">
           <div class="ic"><img src="assets/ui/icons/${esc(c.icon)}.webp" alt="" draggable="false" onerror="this.remove()">${iconSVG(c.icon)}</div>
           <div class="nm">${esc(c.name)}</div>
-          <div class="lv">${c.kind === 'heal' ? '회복' : c.isNew ? '새 힘!' : `${c.level - 1} → ${c.level}단계`}</div>
+          <div class="lv">${c.kind === 'heal' ? '회복' : c.kind === 'evolve' ? '★ 진화!' : c.isNew ? '새 힘!' : `${c.level - 1} → ${c.level}단계`}</div>
+          <div class="ds">${esc(c.desc)}</div>
+          ${c.ups && c.ups.length ? `<div class="ups">${c.ups.map((u) => `<span>${esc(u)}</span>`).join('')}</div>` : ''}
+          ${c.note ? `<div class="nt">${esc(c.note)}</div>` : ''}
         </button>`).join('');
       el.toasts.innerHTML = '';
       scr.classList.remove('hidden');
@@ -317,10 +331,11 @@ export function createHud(G) {
       const lv = meta.level(u.id), max = meta.maxLevel(u.id), c = meta.cost(u.id), isMax = c === null;
       const can = !isMax && meta.shards >= c;
       // 카드 하나: 클레이 그림 · 이름 · 단계 · 강화 버튼 (그림이 없으면 글자 기호가 보인다)
-      return `<div class="altar-row ${isMax ? 'max' : ''}" title="${esc(u.desc)}">
+      return `<div class="altar-row ${isMax ? 'max' : ''}">
         <div class="al-ic" aria-hidden="true"><img src="assets/ui/altar/${esc(u.id)}.webp" alt="" width="176" height="176" draggable="false" onerror="this.remove()"><span>${esc(u.icon)}</span></div>
         <div class="al-info">
           <div class="al-name">${esc(u.name)}</div>
+          <div class="al-desc">${esc(u.key || u.desc)}</div>
           <div class="al-lv">${lv} / ${max}단계</div>
         </div>
         <button class="al-buy ${can ? 'amber' : ''}" data-id="${u.id}" ${can ? '' : 'disabled'}>

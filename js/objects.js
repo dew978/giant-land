@@ -39,9 +39,50 @@ export function createObjects(G) {
     G.player.heal(G.player.maxHp * 0.3);
     G.world.flash(x, 1, z, 0.5, 3, 0.4, 0xffc56b);
     G.audio.play('heal');
-    G.hud.toast('보따리를 잡았다! 경험치 와르르 + 체력 회복', 'good');
+    dropMagnet(x, z);
+    G.hud.toast('보따리를 잡았다! 경험치 와르르 + 체력 회복 + 전체 자석', 'good');
   }
-  function vacuum() { for (let i = 0; i < NG; i++) if (gm.st[i] === 1) gm.st[i] = 2; }
+  // 맵에 떨어져 있는 경험치를 모두 끌어온다 (st 3 = 자석에 끌려오는 중: 보통보다 훨씬 빠르다)
+  function vacuum() { let n = 0; for (let i = 0; i < NG; i++) if (gm.st[i] === 1 || gm.st[i] === 2) { gm.st[i] = 3; n++; } return n; }
+
+  // ---------- 전체 자석 (보따리 도깨비를 잡으면 떨어진다) ----------
+  const magTex = new THREE.TextureLoader().load('assets/ui/icons/magnet.webp');
+  magTex.colorSpace = THREE.SRGBColorSpace;
+  const magnets = [];
+  function buildMagnets() { for (let k = 0; k < 3; k++) {
+    const g = new THREE.Group();
+    const icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: magTex, transparent: true, depthWrite: false }));
+    icon.scale.set(1.7, 1.7, 1); icon.position.y = 1.4;
+    const beam = makeBeam(0x6ff5e0), ring = makeGroundRing(0x6ff5e0);
+    ring.scale.setScalar(0.62);
+    g.add(icon, beam, ring); g.visible = false; scene.add(g);
+    magnets.push({ g, icon, ring, on: false, x: 0, z: 0, t: 0 });
+  } }
+  function dropMagnet(x, z) {
+    const m = magnets.find((q) => !q.on) || magnets[0];
+    m.on = true; m.x = x; m.z = z; m.t = 0;
+    m.g.position.set(x, 0, z); m.g.visible = true;
+  }
+  function updateMagnets(dt) {
+    const P = G.player;
+    for (const m of magnets) {
+      if (!m.on) continue;
+      m.t += dt;
+      m.icon.position.y = 1.4 + Math.sin(m.t * 3.2) * 0.2;
+      const pop = Math.min(1, m.t * 4);
+      m.icon.scale.set(1.7 * pop, 1.7 * pop, 1);
+      m.ring.rotation.z += dt * 1.5;
+      if (m.t > 0.35 && Math.hypot(P.x - m.x, P.z - m.z) < 1.9 && P.y < 4.5) {
+        m.on = false; m.g.visible = false;
+        const n = vacuum();
+        G.world.ring(P.x, 0.2, P.z, 1, 30, 0.8, 0x6ff5e0);
+        G.world.ring(P.x, 0.3, P.z, 0.5, 16, 0.55, 0xffffff);
+        G.world.flash(P.x, 1.2, P.z, 0.6, 4, 0.4, 0x8ff5e8);
+        G.audio.play('chest');
+        G.hud.toast(n ? `전체 자석! 경험치 ${n}개를 모두 끌어와요` : '전체 자석! (끌어올 경험치가 없어요)', 'good');
+      }
+    }
+  }
 
   function updateGems(dt) {
     const P = G.player;
@@ -57,8 +98,8 @@ export function createObjects(G) {
       const dx = P.x - gm.x[i], dy = (P.y + 0.8) - gm.y[i], dz = P.z - gm.z[i];
       const d2 = dx * dx + dz * dz;
       if (gm.st[i] === 1 && d2 < mag2 && Math.abs(dy) < 4 + P.magnet) gm.st[i] = 2;
-      if (gm.st[i] === 2) {
-        gm.sp[i] = Math.min(32, gm.sp[i] + dt * 40 + 6 * dt);
+      if (gm.st[i] >= 2) {
+        gm.sp[i] = gm.st[i] === 3 ? Math.min(80, gm.sp[i] + dt * 160) : Math.min(32, gm.sp[i] + dt * 40 + 6 * dt);
         const d = Math.sqrt(d2 + dy * dy) || 0.001;
         const step = Math.min(d, (gm.sp[i] + 4) * dt);
         gm.x[i] += dx / d * step; gm.y[i] += dy / d * step; gm.z[i] += dz / d * step;
@@ -90,6 +131,7 @@ export function createObjects(G) {
 
   // ---------- 보물상자·비석 ----------
   const beamGeo = new THREE.CylinderGeometry(0.55, 0.55, 30, 10, 1, true);
+  buildMagnets();
   const props = [];
   const wood = lambert(0x7a4a26), band = lambert(0xffb347), dark = lambert(0x4f5a5a), gray = lambert(0x7d8480);
 
@@ -278,15 +320,17 @@ export function createObjects(G) {
 
   function reset() {
     gm.st.fill(0); gemCount = 0; gemMesh.count = 0;
+    for (const m of magnets) { m.on = false; m.g.visible = false; }
     placeProps();
     for (const p of props) setPropLook(p);
     portal.open = false; portal.g.visible = false;
   }
   function update(dt) {
     updateGems(dt);
+    updateMagnets(dt);
     updateProps(dt);
     updatePortal(dt);
   }
 
-  return { reset, update, setLook, dropXp, dropBundle, propResult, openPortal, vacuum, props, portal, get gemCount() { return gemCount; } };
+  return { reset, update, setLook, dropXp, dropBundle, propResult, openPortal, vacuum, dropMagnet, magnets, props, portal, get gemCount() { return gemCount; } };
 }

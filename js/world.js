@@ -4,6 +4,8 @@ import { clayMaterial } from './models.js';
 import { fxTex } from './fxart.js';
 
 export const MAP_R = 90;          // 걸을 수 있는 반경
+// 거인이 산에 기대어 잠든 자리 (맵 북쪽 끝). 얼굴은 맵 가운데를 본다. 이 둘레에는 나무·바위·상자를 놓지 않는다.
+export const GIANT_SEAT = { x: 0, z: 87, yaw: Math.PI };
 export const FOG_COLOR = 0x123a3d;
 
 // ---------- 난수 ----------
@@ -199,6 +201,7 @@ export function createWorld(G, canvas) {
   // ---------- 폐허 흩뿌리기 ----------
   function free(x, z, r) {
     if (Math.hypot(x, z) < 15 + r) return false;
+    if (Math.hypot(x - GIANT_SEAT.x, z - GIANT_SEAT.z) < 15 + r) return false;
     for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + r + 1.5) return false;
     return true;
   }
@@ -444,6 +447,7 @@ export function createWorld(G, canvas) {
   }
   function isFree(x, z, r) {
     if (Math.hypot(x, z) > MAP_R - r - 2) return false;
+    if (Math.hypot(x - GIANT_SEAT.x, z - GIANT_SEAT.z) < 13 + r) return false;
     for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + r) return false;
     return true;
   }

@@ -44,6 +44,7 @@ export function createPlayer(G) {
   // 그려 넣은 클레이 날개: 그림의 뿌리(왼쪽 둥근 매듭)가 등에 붙는다
   const wingMat = cutoutMat('wing');
   const wGeo = new THREE.PlaneGeometry(1.9, 1.9); wGeo.translate(0.95 - 1.9 * 0.16, 0.95 - 1.9 * 0.43, 0);
+  const WING_BACK = { x: 0.1, y: 0.0, z: -0.27 };   // 클레이 모델의 등 (body 기준)
   const wingL = pivot(0.12, 0.5, -0.2, body), wingR = pivot(-0.12, 0.5, -0.2, body);
   { const a = new THREE.Mesh(wGeo, wingMat); wingL.add(a); const b = new THREE.Mesh(wGeo, wingMat); b.scale.x = -1; wingR.add(b); }
   wingL.visible = wingR.visible = false;
@@ -61,6 +62,8 @@ export function createPlayer(G) {
     rig.root.position.y = -0.9;
     body.traverse((o) => { if (o.isMesh && o.material !== wingMat) o.visible = false; });
     body.add(rig.root);
+    // 클레이 모델은 머리가 커서 어깨가 낮다: 날개 뿌리를 머리 뒤가 아니라 등(어깨뼈 사이)으로 내린다
+    wingL.position.set(WING_BACK.x, WING_BACK.y, WING_BACK.z); wingR.position.set(-WING_BACK.x, WING_BACK.y, WING_BACK.z);
     DIRTY.v = -1;
   }
 
@@ -179,7 +182,7 @@ export function createPlayer(G) {
     const r = G.world.pushOut(P.x, P.z, 0.45, P.y < 3.5 ? 89 : 89);
     if (P.y < 3.5) { P.x = r.x; P.z = r.z; }
     else { const d = Math.hypot(P.x, P.z); if (d > 89) { P.x *= 89 / d; P.z *= 89 / d; } }
-    if (G.giant.active) G.giant.pushPlayer(P);
+    if (G.giant.solid) G.giant.pushPlayer(P);
 
     // 바라보는 방향
     const hs = Math.hypot(P.vx, P.vz);
