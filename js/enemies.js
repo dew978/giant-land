@@ -358,7 +358,7 @@ export function createEnemies(G) {
       const kd = Math.exp(-7 * dt); E.kx[i] *= kd; E.kz[i] *= kd;
       if (t !== 1) { const r = G.world.pushOut(x, z, T.r, MAP_R - 1); x = r.x; z = r.z; }
       else { const rr = Math.hypot(x, z); if (rr > MAP_R - 1) { x *= (MAP_R - 1) / rr; z *= (MAP_R - 1) / rr; } }
-      if (G.giant.solid) { const r = G.giant.pushOut(x, z, T.r); x = r.x; z = r.z; }
+      if (G.giant.active) { const r = G.giant.pushOut(x, z, T.r); x = r.x; z = r.z; }
       E.x[i] = x; E.z[i] = z;
       // 너무 멀어지면 앞쪽으로 다시 데려온다 (대장은 체력을 그대로 둔 채 자리만 옮긴다)
       if (dist > 58 && t === ELITE) { const r = ringPos(t, 24, 30); E.x[i] = r.x; E.z[i] = r.z; E.mode[i] = 0; E.act[i] = 3; E.rise[i] = 0; continue; }

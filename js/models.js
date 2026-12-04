@@ -63,7 +63,8 @@ export const LOOKS = {
     sky: [0x1b5a66, 0x9be0c6], fog: [0x5fa79c, 36, 112],
     hemi: [0xd9fff0, 0x4a5a3f, 2.3], sun: [0xffe2b8, 2.0],
     ground: { tex: 'assets/tex/ground1.jpg', repeat: 26, tint: 0xc4d6bf, plain: [0x2f5a45, 0x4f5b57, 0x3d4436, 0x77756a] },
-    cliff: 0x47716a, crystal: [0xffb347, 0xffc76b, 0xff9f3a], mote: 0xffc77a,
+    cliff: 0x47716a, mote: 0xffc77a,
+    peaks: { body: 0x3e6b5e, rock: 0x6f8a80, cap: 0xdfeee2, capAt: 0.8 },   // 먼 산맥 (아래·바위·꼭대기 색)
     enemies: { imp: ['mob1', 1.3], bat: ['bat1', 0.95], statue: ['tank1b', 2.3], goblin: ['goblin', 1.9], elite: ['mob1', 3.0] },
     giant: 'giant1',
     scatter: [
@@ -79,7 +80,8 @@ export const LOOKS = {
     sky: [0x2c5d8f, 0xbfe0f2], fog: [0xb3d3e6, 30, 100],
     hemi: [0xe6f5ff, 0x65758c, 2.2], sun: [0xfff3df, 1.7],
     ground: { tex: 'assets/tex/ground2.jpg', repeat: 24, tint: 0xd5e2ee, plain: [0xcfdfea, 0xa9c2d6, 0xe4eef5, 0x9fb6c9] },
-    cliff: 0x86a9c4, crystal: [0x9fe3ff, 0xc9f1ff, 0x7fcff5], mote: 0xffffff,
+    cliff: 0x86a9c4, mote: 0xffffff,
+    peaks: { body: 0x6d8fae, rock: 0x9db6cc, cap: 0xffffff, capAt: 0.45 },
     enemies: { imp: ['mob2', 1.4], bat: ['bat2', 0.9], statue: ['tank2', 2.3], goblin: ['goblin', 1.9], elite: ['mob2', 3.0] },
     giant: 'giant2',
     scatter: [
@@ -94,7 +96,8 @@ export const LOOKS = {
     sky: [0x140608, 0x6b2414], fog: [0x331310, 26, 90],
     hemi: [0xffc09a, 0x24100c, 1.9], sun: [0xffa468, 1.7],
     ground: { tex: 'assets/tex/ground3.jpg', repeat: 24, tint: 0xb9a49c, plain: [0x2b2424, 0x3a2a26, 0x1f1a1a, 0x4a3a34] },
-    cliff: 0x2a1a1a, crystal: [0xff7a2a, 0xffa03a, 0xff5a1a], mote: 0xff8a3a,
+    cliff: 0x2a1a1a, mote: 0xff8a3a,
+    peaks: { body: 0x2a1816, rock: 0x4a2c24, cap: 0xb8502a, capAt: 0.86, hazeK: 0.8 },
     enemies: { imp: ['mob3', 1.45], bat: ['bat3', 0.85], statue: ['tank3', 2.3], goblin: ['goblin', 1.9], elite: ['mob3', 3.0] },
     giant: 'giant3',
     scatter: [

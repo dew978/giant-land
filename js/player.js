@@ -182,7 +182,7 @@ export function createPlayer(G) {
     const r = G.world.pushOut(P.x, P.z, 0.45, P.y < 3.5 ? 89 : 89);
     if (P.y < 3.5) { P.x = r.x; P.z = r.z; }
     else { const d = Math.hypot(P.x, P.z); if (d > 89) { P.x *= 89 / d; P.z *= 89 / d; } }
-    if (G.giant.solid) G.giant.pushPlayer(P);
+    if (G.giant.active) G.giant.pushPlayer(P);
 
     // 바라보는 방향
     const hs = Math.hypot(P.vx, P.vz);

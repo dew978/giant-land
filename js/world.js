@@ -4,8 +4,6 @@ import { clayMaterial } from './models.js';
 import { fxTex } from './fxart.js';
 
 export const MAP_R = 90;          // 걸을 수 있는 반경
-// 거인이 산에 기대어 잠든 자리 (맵 북쪽 끝). 얼굴은 맵 가운데를 본다. 이 둘레에는 나무·바위·상자를 놓지 않는다.
-export const GIANT_SEAT = { x: 0, z: 87, yaw: Math.PI };
 export const FOG_COLOR = 0x123a3d;
 
 // ---------- 난수 ----------
@@ -192,16 +190,108 @@ export function createWorld(G, canvas) {
       if (y > 5) pa[i + 1] = y + (noise2(a * 14, 7) - 0.5) * 6;
     }
     const geo = g.toNonIndexed(); geo.computeVertexNormals();
-    cliffMat = lambert(0x2f4a4a, { side: THREE.BackSide });
+    // 바위 결: 높이마다 띠를 두르고 얼룩을 넣는다 (색은 스테이지 색에 곱해진다)
+    {
+      const p = geo.attributes.position.array, cols = [];
+      for (let i = 0; i < p.length; i += 3) {
+        const a = Math.atan2(p[i + 2], p[i]), y = p[i + 1];
+        const k = 0.74 + noise2(Math.cos(a) * 30, Math.sin(a) * 30 + y * 0.3) * 0.3 + 0.07 * Math.sin(y * 1.6 + noise2(a * 6, 2) * 4) + (y > 4 ? 0.12 : 0);
+        cols.push(k, k, k);
+      }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+    }
+    cliffMat = lambert(0x2f4a4a, { side: THREE.BackSide, vertexColors: true });
     const cliff = new THREE.Mesh(geo, cliffMat);
     cliff.position.y = 5;
     scene.add(cliff);
   }
 
+  // ---------- 먼 산맥: 안개 너머로 세 겹. 멀수록 하늘빛에 묻힌다 ----------
+  //   R=능선까지의 거리, h=능선 높이 범위, haze=하늘빛에 섞이는 정도, seg=둘레를 나누는 수
+  const RANGES = [
+    { R: 140, h: [16, 40], f: 3.4, off: 11, haze: 0.2, seg: 168 },
+    { R: 178, h: [26, 60], f: 2.6, off: 47, haze: 0.42, seg: 140 },
+    { R: 218, h: [40, 92], f: 1.9, off: 83, haze: 0.62, seg: 112 },
+  ];
+  const ROWS = 10;
+  const ranges = RANGES.map((L) => {
+    // 능선: 완만한 굴곡 + 날카로운 봉우리. 둘레를 따라 원으로 잡음을 읽어서 이음매가 없다.
+    const ridge = (a) => {
+      const cx = Math.cos(a), sz = Math.sin(a);
+      const n1 = noise2(cx * L.f + L.off, sz * L.f + L.off);
+      const n2 = noise2(cx * L.f * 3.1 + L.off * 2, sz * L.f * 3.1);
+      const n3 = noise2(cx * L.f * 9 + 5, sz * L.f * 9 + L.off);
+      const sharp = 1 - Math.abs(n2 * 2 - 1);
+      const k = Math.max(0, Math.min(1, n1 * 0.62 + sharp * sharp * 0.5 + n3 * 0.1 - 0.12));
+      return L.h[0] + (L.h[1] - L.h[0]) * k;
+    };
+    const pos = [], info = [], idx = [];
+    for (let i = 0; i <= L.seg; i++) {
+      const a0 = (i / L.seg) * Math.PI * 2, H = ridge(a0);
+      for (let j = 0; j <= ROWS; j++) {
+        const v = j / ROWS;
+        // 아래는 앞으로(맵 쪽으로) 넓게 퍼지고, 가운데 줄은 울퉁불퉁하게 들고 난다
+        const mid = j > 0 && j < ROWS ? 1 : 0;
+        const a = a0 + mid * (noise2(i * 0.7, j * 1.3 + L.off) - 0.5) * (Math.PI * 2 / L.seg) * 0.8;
+        const r = L.R - (1 - v) * (1 - v) * 26 + mid * (noise2(i * 0.9 + 3, j * 0.8 + L.off) - 0.5) * 9;
+        const y = -6 + (H + 6) * (1 - (1 - v) * (1 - v) * 0.15) * v + mid * (noise2(i * 1.1, j + L.off * 3) - 0.5) * 3;
+        pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
+        info.push(Math.max(0, y) / L.h[1], noise2(i * 0.45 + L.off, j * 0.9));
+      }
+    }
+    const W = ROWS + 1;
+    for (let i = 0; i < L.seg; i++) for (let j = 0; j < ROWS; j++) {
+      const p = i * W + j, q = (i + 1) * W + j;
+      idx.push(p, q, p + 1, q, q + 1, p + 1);
+    }
+    const g0 = new THREE.BufferGeometry();
+    g0.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g0.setAttribute('info', new THREE.Float32BufferAttribute(info, 2));
+    g0.setIndex(idx);
+    const geo = g0;   // 이웃 면과 법선을 나눠 써서 클레이처럼 둥글게 보인다
+    geo.computeVertexNormals();
+    // 빛·그늘·안개를 정점 색에 구워 넣는다 (먼 배경이라 장면 조명과 따로 논다)
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = -5;
+    scene.add(mesh);
+    return { L, geo, mat };
+  });
+  // 산의 색: 아래(body) → 바위(rock) → 꼭대기(cap, capAt 보다 높은 곳).
+  //   해 쪽 비탈은 따뜻하게 밝고 그늘은 푸르스름하다. 멀수록, 그리고 산자락일수록 안개(fog→하늘빛)에 묻힌다.
+  const _b = new THREE.Color(), _r = new THREE.Color(), _t = new THREE.Color(), _hz = new THREE.Color(), _fg = new THREE.Color(), _sk = new THREE.Color();
+  const _lit = new THREE.Color(1.08, 1.0, 0.86), _shade = new THREE.Color(0.62, 0.7, 0.86);
+  const SUN = new THREE.Vector3(0.55, 0.7, 0.45).normalize();
+  function paintRanges(pk, fogHex, skyHex) {
+    _b.set(pk.body); _r.set(pk.rock); _t.set(pk.cap); _fg.set(fogHex); _sk.set(skyHex);
+    for (const { L, geo } of ranges) {
+      const inf = geo.attributes.info.array, pa = geo.attributes.position.array, na = geo.attributes.normal.array;
+      const cols = new Float32Array(pa.length);
+      for (let i = 0, n = inf.length / 2; i < n; i++) {
+        const alt = inf[i * 2], nz = inf[i * 2 + 1];
+        // 법선이 맵 가운데(보는 쪽)를 향하게
+        let nx = na[i * 3], ny = na[i * 3 + 1], nzz = na[i * 3 + 2];
+        if (nx * -pa[i * 3] + nzz * -pa[i * 3 + 2] < 0) { nx = -nx; ny = -ny; nzz = -nzz; }
+        const lam = Math.max(0, nx * SUN.x + ny * SUN.y + nzz * SUN.z);
+        _c.copy(_b).lerp(_r, Math.min(1, alt * 1.4 + (nz - 0.5) * 0.45));
+        if (alt > pk.capAt + (nz - 0.5) * 0.16) _c.lerp(_t, 0.9);
+        else if (alt < 0.3 && nz > 0.58) _c.multiplyScalar(0.8);   // 산자락의 숲·그늘 얼룩
+        _hz.copy(_shade).lerp(_lit, Math.min(1, lam * 1.25));
+        _c.multiply(_hz).multiplyScalar(0.62 + 0.55 * lam);
+        const low = Math.max(0, 1 - alt / 0.45);
+        const h = Math.min(0.92, (L.haze + low * low * 0.32 * (1 - L.haze)) * (pk.hazeK ?? 1));
+        _hz.copy(_fg).lerp(_sk, Math.min(1, 0.25 + alt * 0.6));
+        _c.lerp(_hz, h);
+        cols[i * 3] = _c.r; cols[i * 3 + 1] = _c.g; cols[i * 3 + 2] = _c.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    }
+  }
+  paintRanges({ body: 0x3e6b5e, rock: 0x6f8a80, cap: 0xdfeee2, capAt: 0.8 }, 0x5fa79c, 0x9be0c6);
+
   // ---------- 폐허 흩뿌리기 ----------
   function free(x, z, r) {
     if (Math.hypot(x, z) < 15 + r) return false;
-    if (Math.hypot(x - GIANT_SEAT.x, z - GIANT_SEAT.z) < 15 + r) return false;
     for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + r + 1.5) return false;
     return true;
   }
@@ -301,18 +391,9 @@ export function createWorld(G, canvas) {
   instanced(new THREE.BoxGeometry(1, 1, 1), plaza);
   }
 
-  // 룬 수정과 떠다니는 빛가루
-  let motes = null;
-  function glowProps(crystalCols, moteCol) {
-  const crystals = [];
-  for (let i = 0; i < 30; i++) {
-    const a = rand() * Math.PI * 2, d = 16 + rand() * 72;
-    const x = Math.cos(a) * d, z = Math.sin(a) * d, sc = 0.3 + rand() * 0.5;
-    crystals.push({ m: mat4(x, sc * 1.2, z, (rand() - 0.5) * 0.6, rand() * 3, (rand() - 0.5) * 0.6, sc, sc * 2.4, sc), c: pick(crystalCols) });
-  }
-  instanced(new THREE.OctahedronGeometry(1, 0), crystals, new THREE.MeshBasicMaterial({ color: 0xffffff })).userData.ownMat = true;
-
   // 떠다니는 빛가루
+  let motes = null;
+  function glowProps(moteCol) {
   motes = (() => {
     const n = 260, arr = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
@@ -396,7 +477,7 @@ export function createWorld(G, canvas) {
     }
   }
   legacyProps();
-  glowProps([0xffb347, 0xffc76b, 0xff9f3a], 0xffc77a);
+  glowProps(0xffc77a);
   rebuildGrid();
 
   // 스테이지의 모습을 입힌다: 하늘·안개·빛·바닥 그림·소품. 모델이 없으면 도형 폐허를 색만 바꿔 쓴다.
@@ -414,10 +495,11 @@ export function createWorld(G, canvas) {
     groundMat.map = tex; groundMat.color.set(tex ? look.ground.tint : 0xffffff); groundMat.needsUpdate = true;
     paintGround(look.ground.plain, !!tex);
     if (cliffMat) cliffMat.color.set(look.cliff);
+    if (look.peaks) paintRanges(look.peaks, look.fog[0], look.sky[1]);
     clearEnv();
     rand = makeRng(7000 + ((stage && stage.id) || 1) * 131);   // 스테이지마다 늘 같은 배치
     if (!modelProps(look, A)) legacyProps();
-    glowProps(look.crystal, look.mote);
+    glowProps(look.mote);
     rand = G.rand;
     rebuildGrid();
   }
@@ -447,7 +529,6 @@ export function createWorld(G, canvas) {
   }
   function isFree(x, z, r) {
     if (Math.hypot(x, z) > MAP_R - r - 2) return false;
-    if (Math.hypot(x - GIANT_SEAT.x, z - GIANT_SEAT.z) < 13 + r) return false;
     for (const c of colliders) if (Math.hypot(c.x - x, c.z - z) < c.r + r) return false;
     return true;
   }

@@ -150,10 +150,6 @@ export function createHud(G) {
       const pulse = 7 + Math.sin(performance.now() / 150) * 1.5;
       mm.fillStyle = '#ff6a3a'; mm.strokeStyle = '#ffd27a'; mm.lineWidth = 2;
       mm.beginPath(); mm.arc(tx(G.giant.x, G.giant.z), ty(G.giant.x, G.giant.z), pulse, 0, Math.PI * 2); mm.fill(); mm.stroke();
-    } else if (G.giant.sleeping) {
-      // 산에 기대어 잠든 거인
-      mm.fillStyle = '#8a8f86'; mm.strokeStyle = '#ffd27a'; mm.lineWidth = 1.5;
-      mm.beginPath(); mm.arc(tx(G.giant.x, G.giant.z), ty(G.giant.x, G.giant.z), 5.5, 0, Math.PI * 2); mm.fill(); mm.stroke();
     }
     // 포탈
     if (G.objects.portal.open) {

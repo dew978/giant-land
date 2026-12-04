@@ -543,18 +543,17 @@ function startGiant() {
   G.giant.spawn(hp);
   G.player.frozen = true;
   G.hud.letterbox(true);
-  G.hud.toast(`${josa(G.stage.giant, '이', '가')} 눈을 뜬다!`, 'big');
+  G.hud.toast(`${josa(G.stage.giant, '이', '가')} 깨어났다!`, 'big');
   G.audio.play('warn');
   G.world.cam.override = introCam;
   updateIntroCam();
 }
 function updateIntroCam() {
-  if (G.giant.introView(introCam)) return;   // 깨어나서 일어서는 동안은 거인 쪽에서 비춘다
   const P = G.player, gx = G.giant.x, gz = G.giant.z;
   let dx = P.x - gx, dz = P.z - gz; const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
   introCam.x = P.x + dx * 9 - dz * 3; introCam.y = P.y + 2.5; introCam.z = P.z + dz * 9 + dx * 3;
   const r = Math.hypot(introCam.x, introCam.z); if (r > 92) { introCam.x *= 92 / r; introCam.z *= 92 / r; }
-  introCam.lx = gx; introCam.ly = 8.5 + Math.min(18, G.giant.S.y * 0.8); introCam.lz = gz;   // 뛰어오는 거인을 따라 올려다본다
+  introCam.lx = gx; introCam.ly = 8.5; introCam.lz = gz;
 }
 function onGiantReady() {
   G.player.frozen = false;
@@ -658,8 +657,8 @@ function step(dt) {
     // 엘리트(대장): 2분마다 한 마리 (거인이 깨어나기 직전에는 내보내지 않는다)
     const eliteEvery = PARAMS.fast ? 18 : ((G.stage.play && G.stage.play.eliteEvery) || 120);
     if (G.time >= eliteEvery * (runFlags.elites + 1) && G.survivalDuration - G.time > 5) { runFlags.elites++; G.enemies.spawnElite(); }
-    if (!runFlags.sil && f >= 0.5) { runFlags.sil = true; if (G.giant.stir()) G.hud.toast('산에 기대어 잠든 거인이 뒤척여요…'); }
-    if (!runFlags.warn && G.survivalDuration - G.time <= 10) { runFlags.warn = true; G.hud.toast(`땅이 흔들려요… ${josa(G.stage.giant, '이', '가')} 깨어나요!`, 'bad'); G.shake(0.3); G.giant.stir(); }
+    if (!runFlags.sil && f >= 0.5) { runFlags.sil = true; G.giant.showSilhouette(); G.hud.toast('멀리서 무언가 커다란 것이 걷고 있어요…'); }
+    if (!runFlags.warn && G.survivalDuration - G.time <= 10) { runFlags.warn = true; G.hud.toast(`땅이 흔들려요… ${josa(G.stage.giant, '이', '가')} 깨어나요!`, 'bad'); G.shake(0.3); }
     if (G.time >= G.survivalDuration) startGiant();
   } else if (G.phase === 'giant' && G.giant.active && G.giant.state !== 'intro' && G.giant.state !== 'dying') {
     // 거인전이 길어지면 분노

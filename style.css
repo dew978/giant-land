@@ -818,9 +818,10 @@ table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
 .screen:not(.hidden) .card:nth-child(2) { animation-delay: 0.15s; }
 .screen:not(.hidden) .card:nth-child(3) { animation-delay: 0.22s; }
 
-/* 불러오는 화면: 타이틀 그림 위에 통통 튀는 룬 조각과 이름판 */
+/* 불러오는 화면: 거인의 땅으로 걸어가는 클레이 그림 위에 통통 튀는 룬 조각과 이름판.
+   그림은 밝은 그대로 두고 가장자리만 살짝 어둡게 한다 */
 #screen-loading, #screen-prep {
-  background: linear-gradient(rgba(34, 22, 16, 0.5), rgba(34, 22, 16, 0.72)), #6b4a3a url("assets/ui/title-wide.jpg") center / cover no-repeat;
+  background: radial-gradient(ellipse at 50% 45%, rgba(40, 24, 14, 0) 55%, rgba(40, 24, 14, 0.38) 100%), #9fc7b8 url("assets/ui/loading-wide.jpg") center / cover no-repeat;
 }
 #screen-prep { animation: clayFade 0.25s ease-out backwards; }
 .loading {
@@ -846,7 +847,7 @@ table.howto th, table.howto td { border-bottom-color: rgba(120, 75, 25, 0.25); }
 
 /* ---------- 화면 크기별 ---------- */
 @media (orientation: portrait) {
-  #screen-loading, #screen-prep { background-image: linear-gradient(rgba(34, 22, 16, 0.5), rgba(34, 22, 16, 0.72)), url("assets/ui/title-tall.jpg"); }
+  #screen-loading, #screen-prep { background-image: radial-gradient(ellipse at 50% 45%, rgba(40, 24, 14, 0) 55%, rgba(40, 24, 14, 0.38) 100%), url("assets/ui/loading-tall.jpg"); }
 }
 @media (max-height: 700px) {
   .card .ic { width: 96px; height: 96px; }
