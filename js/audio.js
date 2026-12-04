@@ -16,9 +16,9 @@ const SFX = {
 // mp3 앞뒤에 생기는 빈틈과 상관없이 PAD ~ PAD+len 을 돌리면 이음매가 없다. (tools/audio_prep.py loop)
 const PAD = 0.25;
 const MUSIC = {
-  title: { len: 57.628, vol: 0.5 },     // 타이틀·지도·이야기 (포근한 플루트·기타, 100 BPM 24마디)
-  field: { len: 42.28, vol: 0.42 },     // 버티기 (경쾌한 현악·금관, 136 BPM 24마디)
-  giant: { len: 32.122, vol: 0.46 },    // 거인과 싸울 때 (북·금관 행진, 150 BPM 20마디)
+  title: { len: 29.9998, vol: 0.5 },    // 타이틀·지도·이야기
+  field: { len: 29.0899, vol: 0.42 },   // 버티기
+  giant: { len: 27.4057, vol: 0.46 },   // 거인과 싸울 때
 };
 const GAP = { hit: 0.04, kill: 0.03, xp: 0.03, arrow: 0.08, zap: 0.08, spike: 0.1, step: 0.05 };
 
