@@ -399,7 +399,7 @@ function startRun(stage = G.stage) {
   G.phase = 'survive'; G.time = 0; G.kills = 0; G.ult = 0; G.stoneBuffT = 0; G.spawning = true;
   G.runCorrect = 0; G.revivesLeft = G.mods.revives; G.giantFightT = 0;
   events.length = 0; eventBusy = false; hitstopT = 0;
-  runFlags = { gob1: false, gob2: false, sil: false, warn: false };
+  runFlags = { gob1: false, gob2: false, sil: false, warn: false, elites: 0 };
   G.player.reset(); G.weapons.reset(); G.enemies.reset(); G.giant.reset(); G.objects.reset(); G.skills.reset(); G.hazards.reset();
   G.player.xpMul = (PARAMS.fast ? 3 : 1) * (play.xp || 1) * G.mods.xp;
   G.player.hp = G.player.maxHp;   // 「튼튼한 몸」으로 늘어난 최대 체력까지 꽉 채워서 시작
@@ -464,7 +464,7 @@ const introCam = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0 };
 function startGiant() {
   G.phase = 'giant';
   G.spawning = false;
-  G.enemies.clearAll();
+  // 그때까지 나와 있던 몬스터는 그대로 남는다 (등장 장면 동안만 멈춰 있다)
   G.stoneBuffT = 0;
   G.hazards.clear();
   G.giantFightT = 0;
@@ -583,6 +583,9 @@ function step(dt) {
     const f = G.progress();
     if (!runFlags.gob1 && f >= 0.3) { runFlags.gob1 = true; G.enemies.spawnGoblin(); }
     if (!runFlags.gob2 && f >= 0.7) { runFlags.gob2 = true; G.enemies.spawnGoblin(); }
+    // 엘리트(대장): 2분마다 한 마리 (거인이 깨어나기 직전에는 내보내지 않는다)
+    const eliteEvery = PARAMS.fast ? 18 : ((G.stage.play && G.stage.play.eliteEvery) || 120);
+    if (G.time >= eliteEvery * (runFlags.elites + 1) && G.survivalDuration - G.time > 5) { runFlags.elites++; G.enemies.spawnElite(); }
     if (!runFlags.sil && f >= 0.5) { runFlags.sil = true; G.giant.showSilhouette(); G.hud.toast('멀리서 무언가 커다란 것이 걷고 있어요…'); }
     if (!runFlags.warn && G.survivalDuration - G.time <= 10) { runFlags.warn = true; G.hud.toast(`땅이 흔들려요… ${josa(G.stage.giant, '이', '가')} 깨어나요!`, 'bad'); G.shake(0.3); }
     if (G.time >= G.survivalDuration) startGiant();
@@ -701,6 +704,7 @@ window.__game = {
     spawn(n = 10) { return G.enemies.spawnDebug(n); },
     setTime(t) { G.time = t; return G.time; },
     giantNow() { if (G.phase === 'survive') G.time = G.survivalDuration - 0.05; },
+    elite() { return G.enemies.spawnElite(); },
     heal() { G.player.hp = G.player.maxHp; },
     god(on = true) { G.params.god = !!on; },
     fillUlt() { G.ult = 1; },

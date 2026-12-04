@@ -764,3 +764,130 @@
 .gq-btn, .gq-badge, .gq-secs, .gq-num, .gq-key, .gq-seg-btn, .gq-tab, .gq-tab-n, .gq-all, .gq-select-title, .gq-seg-label, .gq-verdict, .gq-count, .gq-sub {
   font-family: var(--font-display, inherit); font-synthesis: none;
 }
+
+/* ---------- 분수 수식 (mathtext.js) ----------
+   분자 ─ 분모를 세로로 쌓는다. 가로줄은 분자·분모 중 넓은 쪽에 맞춰진다. 결과 화면의 오답 목록에서도 쓴다. */
+.gq-math { display: inline-flex; align-items: center; vertical-align: middle; white-space: nowrap; margin: 0 0.1em; }
+.gq-frac {
+  display: inline-flex; flex-direction: column; align-items: stretch; text-align: center;
+  font-size: 0.84em; line-height: 1.08; font-variant-numeric: tabular-nums; font-weight: inherit;
+}
+.gq-fn { padding: 0 0.28em 0.07em; border-bottom: 0.12em solid currentColor; min-width: 1em; }
+.gq-fd { padding: 0.09em 0.28em 0; }
+.gq-mw { margin-right: 0.14em; font-size: 1.04em; }
+.gq-q .gq-math, .gq-ctext .gq-math { margin-top: 0.08em; margin-bottom: 0.08em; }
+
+/* ---------- 메모장 (memo.js) ----------
+   수학 문제 머리의 "메모장" 버튼으로 켜고 끈다. 켜면 문제 창 옆(세로 화면은 아래)에 모눈종이가 나온다. */
+.gq-memo-btn {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 0 14px 0 10px; border-radius: 999px;
+  font-family: var(--font-display, inherit); font-synthesis: none; font-size: 17px; font-weight: 700; white-space: nowrap;
+  color: var(--clay-ink, #4a2d14); background: var(--clay-paper, #fdebc9);
+  border: 2.5px solid var(--clay-sand-d, #d5a262); box-shadow: 0 3px 0 var(--clay-sand-d, #d5a262);
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+.gq-memo-btn svg { width: 20px; height: 20px; flex: none; }
+.gq-memo-btn[aria-pressed="true"] {
+  background: var(--clay-teal, #2f948a); border-color: var(--clay-teal-d, #1e6660); color: #fffdf5;
+  box-shadow: 0 1px 0 var(--clay-teal-d, #1e6660); transform: translateY(2px);
+}
+.gq-ask.gq-memo-on { gap: 12px; }
+.gq-ask.gq-memo-on .gq-card { flex: 1.25 1 0; width: auto; min-width: 0; max-width: 780px; }
+.gq-memo {
+  flex: 1 1 0; min-width: 0; max-width: 560px; align-self: center; height: min(100%, 640px);
+  display: flex; flex-direction: column; color: var(--clay-ink, #4a2d14);
+  border: 14px solid transparent; border-radius: 22px;
+  border-image: url("../../assets/ui/kit/panel.webp") 110 70 70 120 fill / 46px 29px 29px 50px stretch;
+  box-shadow: 0 7px 0 -1px #b3570b, 0 22px 40px rgba(30, 15, 5, 0.45);
+  animation: gq-memo-in 0.16s ease-out;
+}
+@keyframes gq-memo-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+.gq-memo-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 2px 2px 8px; }
+.gq-memo-title { margin-right: auto; padding-left: 18px; font-family: var(--font-display, inherit); font-synthesis: none; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.gq-memo-tool {
+  min-height: 40px; padding: 0 12px; border-radius: 13px; white-space: nowrap;
+  font-family: var(--font-display, inherit); font-synthesis: none; font-size: 16px; font-weight: 700;
+  color: var(--clay-ink, #4a2d14); background: var(--clay-paper, #fdebc9);
+  border: 2.5px solid var(--clay-sand-d, #d5a262); box-shadow: 0 3px 0 var(--clay-sand-d, #d5a262);
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+.gq-memo-tool:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--clay-sand-d, #d5a262); }
+.gq-memo-tool[aria-pressed="true"] { background: var(--clay-teal, #2f948a); border-color: var(--clay-teal-d, #1e6660); color: #fffdf5; box-shadow: 0 1px 0 var(--clay-teal-d, #1e6660); transform: translateY(2px); }
+.gq-memo-tool:disabled { opacity: 0.45; box-shadow: none; }
+.gq-memo-close { background: var(--clay-orange, #f4a53c); border-color: var(--clay-orange-d, #c7711d); box-shadow: 0 3px 0 var(--clay-orange-d, #c7711d); color: #3a1f06; }
+.gq-memo-close:active:not(:disabled) { box-shadow: 0 1px 0 var(--clay-orange-d, #c7711d); }
+.gq-memo-paper {
+  position: relative; flex: 1 1 0; min-height: 0; overflow: hidden;
+  border: 2.5px solid var(--clay-sand-d, #d5a262); border-radius: 16px;
+  background-color: #fffdf6;
+  background-image: linear-gradient(rgba(60, 120, 150, 0.17) 1px, transparent 1px), linear-gradient(90deg, rgba(60, 120, 150, 0.17) 1px, transparent 1px);
+  background-size: 26px 26px; background-position: -1px -1px;
+  box-shadow: inset 0 3px 0 rgba(150, 110, 50, 0.16);
+}
+.gq-memo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+.gq-memo-canvas.gq-memo-erasing { cursor: cell; }
+.gq-memo-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; font-size: 18px; font-weight: 600; color: rgba(74, 45, 20, 0.34); pointer-events: none; }
+.gq-memo-used .gq-memo-hint { display: none; }
+
+/* 메모장을 켜면 문제 창이 좁아지므로 창 안을 한 줄로 쌓는다 (화면이 아주 넓으면 그대로) */
+@media (max-width: 1500px) {
+  .gq-memo-on .gq-is-input .gq-main { grid-template-columns: 1fr; gap: 10px; }
+  .gq-memo-on .gq-is-input .gq-q { font-size: 23px; }
+  .gq-memo-on .gq-pad { grid-template-columns: repeat(4, 1fr); }
+  .gq-memo-on .gq-key { min-height: 52px; }
+  .gq-memo-on .gq-key:nth-child(12) { grid-column: 4; grid-row: 1; }
+  .gq-memo-on .gq-key:nth-child(10) { grid-column: 4; grid-row: 2; }
+  .gq-memo-on .gq-key:nth-child(11) { grid-column: 4; grid-row: 3; }
+  .gq-memo-on .gq-key-del { font-size: 15px; }
+  .gq-memo-on .gq-qbox { flex-direction: column; align-items: stretch; }
+  .gq-memo-on .gq-fig { align-self: center; }
+}
+@media (max-width: 1240px) {
+  .gq-memo-on .gq-choices { grid-template-columns: 1fr; gap: 8px; }
+  .gq-memo-on .gq-choice { min-height: 56px; }
+  .gq-memo-on .gq-q { font-size: 22px; }
+  .gq-memo-on .gq-where { display: none; }
+  .gq-memo-on .gq-badge { margin-right: auto; }
+  .gq-memo-title { display: none; }
+  .gq-memo-close { margin-left: auto; }
+}
+/* 휴대폰 가로: 문제와 키패드를 나란히, 보기는 2×2 그대로 */
+@media (max-height: 500px) {
+  .gq-memo-btn { min-height: 30px; font-size: 14px; padding: 0 10px 0 7px; gap: 4px; border-width: 2px; }
+  .gq-memo-btn svg { width: 16px; height: 16px; }
+  .gq-ask.gq-memo-on { gap: 8px; }
+  .gq-memo { border-width: 4px; border-style: solid; border-color: var(--clay-orange, #f4a53c); border-image: none; background: var(--clay-cream, #f5d2a1); border-radius: 22px; padding: 6px; box-shadow: 0 5px 0 var(--clay-orange-d, #c7711d), 0 14px 26px rgba(20, 10, 5, 0.45); max-width: 46%; }
+  .gq-memo-bar { gap: 4px; padding: 0 0 5px; }
+  .gq-memo-title { display: none; }
+  .gq-memo-tool { min-height: 32px; padding: 0 8px; font-size: 13px; border-width: 2px; border-radius: 10px; }
+  .gq-memo-close { margin-left: auto; }
+  .gq-memo-hint { font-size: 15px; }
+  .gq-memo-on .gq-choices { grid-template-columns: 1fr 1fr; }
+  .gq-memo-on .gq-choice { min-height: 46px; font-size: 16px; }
+  .gq-memo-on .gq-q, .gq-memo-on .gq-is-input .gq-q { font-size: 17px; }
+  .gq-memo-on .gq-is-input .gq-main { grid-template-columns: minmax(0, 1fr) 196px; gap: 8px; }
+  .gq-memo-on .gq-key { min-height: 40px; font-size: 18px; }
+  .gq-memo-on .gq-key-del { font-size: 12px; }
+  .gq-memo-on .gq-display { min-height: 38px; font-size: 21px; }
+  .gq-memo-on .gq-display.gq-empty { font-size: 13px; }
+}
+/* 세로 화면(휴대폰·태블릿을 세워 든 때): 문제 아래에 메모장 */
+@media (max-aspect-ratio: 1/1) {
+  .gq-ask.gq-memo-on { flex-direction: column; justify-content: flex-start; }
+  .gq-ask.gq-memo-on .gq-card { flex: 0 1 auto; width: 100%; max-width: 780px; }
+  .gq-memo { flex: 1 1 220px; width: 100%; max-width: 780px; height: auto; min-height: 200px; }
+  @keyframes gq-memo-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+}
+@media (max-width: 600px) {
+  .gq-has-memo .gq-badge { max-width: calc(100% - 62px - 108px); }
+  .gq-memo-btn { order: 2; margin-left: auto; min-height: 34px; font-size: 15px; padding: 0 10px 0 8px; }
+  .gq-has-memo .gq-secs { margin-left: 0; }
+  .gq-memo { border-width: 4px; border-style: solid; border-color: var(--clay-orange, #f4a53c); border-image: none; background: var(--clay-cream, #f5d2a1); border-radius: 22px; padding: 6px; box-shadow: 0 5px 0 var(--clay-orange-d, #c7711d), 0 14px 26px rgba(20, 10, 5, 0.45); }
+  .gq-memo-title { display: none; }
+  .gq-memo-tool { min-height: 36px; padding: 0 9px; font-size: 14px; }
+  .gq-memo-close { margin-left: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gq-memo { animation: none; }
+}

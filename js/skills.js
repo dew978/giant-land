@@ -1,5 +1,8 @@
 // skills.js — 액티브 스킬 「충격 강하」, 궁극기 「지식의 폭풍」
 export const SKILL_CD = 8;
+// 강하: 내리꽂기 시작한 높이에 따라 범위와 피해가 달라진다 (낮게 날면 좁고 약하게, 높게 날면 넓고 세게).
+//   lowH 이하 = 가장 약함, highH 이상 = 가장 셈. 범위 상한 7.7 = 예전(11)의 70%.
+export const DIVE = { lowH: 1.2, highH: 11, radius: [3.4, 7.7], dmg: [26, 80] };
 export const ULT_INVULN = 3;
 
 export function createSkills(G) {
@@ -43,6 +46,7 @@ export function createSkills(G) {
     st.cd = SKILL_CD;
     if (!P.onGround && P.y > 1.2) {
       P.diving = true; P.flying = false; P.vx *= 0.3; P.vz *= 0.3;
+      P.diveFrom = P.y;   // 내리꽂기 시작한 높이
       G.audio.play('dash');
     } else {
       blast(P.x, P.z, 6, 40 * P.power, false);
@@ -50,7 +54,9 @@ export function createSkills(G) {
   }
   function onDiveLand() {
     const P = G.player;
-    blast(P.x, P.z, 11, 80 * P.power, true);
+    const k = Math.max(0, Math.min(1, ((P.diveFrom || 0) - DIVE.lowH) / (DIVE.highH - DIVE.lowH)));
+    P.diveFrom = 0;
+    blast(P.x, P.z, DIVE.radius[0] + (DIVE.radius[1] - DIVE.radius[0]) * k, (DIVE.dmg[0] + (DIVE.dmg[1] - DIVE.dmg[0]) * k) * P.power, k >= 0.5);
   }
 
   function useUlt() {

@@ -64,7 +64,7 @@ export const LOOKS = {
     hemi: [0xd9fff0, 0x4a5a3f, 2.3], sun: [0xffe2b8, 2.0],
     ground: { tex: 'assets/tex/ground1.jpg', repeat: 26, tint: 0xc4d6bf, plain: [0x2f5a45, 0x4f5b57, 0x3d4436, 0x77756a] },
     cliff: 0x47716a, crystal: [0xffb347, 0xffc76b, 0xff9f3a], mote: 0xffc77a,
-    enemies: { imp: ['mob1', 1.3], bat: ['bat1', 0.95], statue: ['tank1b', 2.3], goblin: ['goblin', 1.9] },
+    enemies: { imp: ['mob1', 1.3], bat: ['bat1', 0.95], statue: ['tank1b', 2.3], goblin: ['goblin', 1.9], elite: ['mob1', 3.0] },
     giant: 'giant1',
     scatter: [
       { model: 'tree1', n: 22, h: [5, 8.5], foot: 0.09 },
@@ -80,7 +80,7 @@ export const LOOKS = {
     hemi: [0xe6f5ff, 0x65758c, 2.2], sun: [0xfff3df, 1.7],
     ground: { tex: 'assets/tex/ground2.jpg', repeat: 24, tint: 0xd5e2ee, plain: [0xcfdfea, 0xa9c2d6, 0xe4eef5, 0x9fb6c9] },
     cliff: 0x86a9c4, crystal: [0x9fe3ff, 0xc9f1ff, 0x7fcff5], mote: 0xffffff,
-    enemies: { imp: ['mob2', 1.4], bat: ['bat2', 0.9], statue: ['tank2', 2.3], goblin: ['goblin', 1.9] },
+    enemies: { imp: ['mob2', 1.4], bat: ['bat2', 0.9], statue: ['tank2', 2.3], goblin: ['goblin', 1.9], elite: ['mob2', 3.0] },
     giant: 'giant2',
     scatter: [
       { model: 'tree2', n: 24, h: [5, 8.5], foot: 0.1 },
@@ -95,7 +95,7 @@ export const LOOKS = {
     hemi: [0xffc09a, 0x24100c, 1.9], sun: [0xffa468, 1.7],
     ground: { tex: 'assets/tex/ground3.jpg', repeat: 24, tint: 0xb9a49c, plain: [0x2b2424, 0x3a2a26, 0x1f1a1a, 0x4a3a34] },
     cliff: 0x2a1a1a, crystal: [0xff7a2a, 0xffa03a, 0xff5a1a], mote: 0xff8a3a,
-    enemies: { imp: ['mob3', 1.45], bat: ['bat3', 0.85], statue: ['tank3', 2.3], goblin: ['goblin', 1.9] },
+    enemies: { imp: ['mob3', 1.45], bat: ['bat3', 0.85], statue: ['tank3', 2.3], goblin: ['goblin', 1.9], elite: ['mob3', 3.0] },
     giant: 'giant3',
     scatter: [
       { model: 'basalt3', n: 22, h: [3, 6.5], foot: 0.4 },

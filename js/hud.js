@@ -3,9 +3,13 @@ import * as THREE from 'three';
 import { MAP_R } from './world.js';
 import { SKILL_CD } from './skills.js';
 import { iconSVG } from './icons.js';
+import { mathHTML } from './quiz/mathtext.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// 수학 문제 글은 분수를 수식 모양으로 (그 밖의 과목은 글자 그대로)
+const mx = (q, s) => (q && q.subject === '수학' ? mathHTML(s) : esc(s));
 
 export function fmtTime(t) {
   t = Math.max(0, Math.floor(t));
@@ -122,6 +126,12 @@ export function createHud(G) {
       if (p.kind === 'chest') mm.rect(x - 5, y - 4, 10, 8);
       else { mm.moveTo(x, y - 6); mm.lineTo(x + 5, y); mm.lineTo(x, y + 6); mm.lineTo(x - 5, y); mm.closePath(); }
       mm.fill(); mm.stroke();
+    }
+    // 엘리트(대장): 붉은 큰 점
+    for (let i = 0; i < E.alive.length; i++) {
+      if (!E.alive[i] || E.type[i] !== 4) continue;
+      mm.fillStyle = '#ff5a3a'; mm.strokeStyle = '#ffe27a'; mm.lineWidth = 1.5;
+      mm.beginPath(); mm.arc(tx(E.x[i], E.z[i]), ty(E.x[i], E.z[i]), 4.5, 0, Math.PI * 2); mm.fill(); mm.stroke();
     }
     // 도깨비
     for (let i = 0; i < E.alive.length; i++) {
@@ -264,9 +274,9 @@ export function createHud(G) {
     $('result-wrong').innerHTML = wrong.length ? wrong.map((q) => `
       <div class="wrong-item">
         <div class="wu">${esc(q.subject)} · ${esc(q.unit)}</div>
-        <div class="wq">${esc(q.q)}${q.fig ? ' (그림 문제)' : ''}</div>
-        <div class="wa">정답: ${esc(answerText(q))}</div>
-        ${q.explain ? `<div class="we">${esc(q.explain)}</div>` : ''}
+        <div class="wq">${mx(q, q.q)}${q.fig ? ' (그림 문제)' : ''}</div>
+        <div class="wa">정답: ${mx(q, answerText(q))}</div>
+        ${q.explain ? `<div class="we">${mx(q, q.explain)}</div>` : ''}
       </div>`).join('') : '<p class="empty">틀린 문제가 없어요. 멋져요!</p>';
     $('screen-result').classList.remove('hidden');
     $('screen-result').querySelector('.panel').scrollTop = 0;

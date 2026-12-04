@@ -11,13 +11,14 @@ export const STAGES = [
     tip: '처음이라면 여기부터! 쓰러져도 룬 조각은 남아요.',
     play: {
       duration: 300,            // 버티는 시간(초)
+      eliteEvery: 120,          // 엘리트(대장)가 이만큼(초)마다 한 마리씩 나온다
       enemyHp: 1, enemyDmg: 1, enemySpeed: 1, spawn: 1, xp: 1,
       giantHp: 1, giantDmg: 1, giantTempo: 1,
       enrageAt: 200,            // 거인전이 이만큼(초) 길어지면 거인이 분노한다
       hazard: null,
       shardMul: 1,
     },
-    enemies: { imp: '이끼 꼬마', bat: '잎새 나방', statue: '이끼 석상', goblin: '보따리 도깨비' },
+    enemies: { imp: '이끼 꼬마', bat: '잎새 나방', statue: '이끼 석상', goblin: '보따리 도깨비', elite: '이끼 대장' },
   },
   {
     id: 2, key: 's2',
@@ -27,7 +28,7 @@ export const STAGES = [
     story: { before: null, after: 's2clear' },
     tip: '적이 훨씬 단단해요. 룬 제단에서 강화하고 도전해요.',
     play: {
-      duration: 300,
+      duration: 300, eliteEvery: 120,
       enemyHp: 1.9, enemyDmg: 1.6, enemySpeed: 1.08, spawn: 1.15, xp: 1.25,
       giantHp: 2.0, giantDmg: 1.5, giantTempo: 1.15,
       enrageAt: 150,
@@ -35,7 +36,7 @@ export const STAGES = [
       hazard: { kind: 'icicle', every: [6, 9], count: 1, radius: 3.0, warn: 1.2, dmg: 14, slow: 0.6, slowT: 2.0 },
       shardMul: 1.5,
     },
-    enemies: { imp: '서리 꼬마', bat: '눈송이 박쥐', statue: '얼음 석상', goblin: '보따리 도깨비' },
+    enemies: { imp: '서리 꼬마', bat: '눈송이 박쥐', statue: '얼음 석상', goblin: '보따리 도깨비', elite: '서리 대장' },
   },
   {
     id: 3, key: 's3',
@@ -45,7 +46,7 @@ export const STAGES = [
     story: { before: null, after: 'ending' },
     tip: '마지막 거인이에요. 강화를 충분히 하고 와요.',
     play: {
-      duration: 300,
+      duration: 300, eliteEvery: 120,
       enemyHp: 2.7, enemyDmg: 2.1, enemySpeed: 1.14, spawn: 1.3, xp: 1.5,
       giantHp: 3.1, giantDmg: 1.9, giantTempo: 1.3,
       enrageAt: 150,
@@ -53,7 +54,7 @@ export const STAGES = [
       hazard: { kind: 'ember', every: [4.5, 7], count: 3, radius: 2.4, warn: 1.1, dmg: 12, burnT: 4, burnDps: 9 },
       shardMul: 2.2,
     },
-    enemies: { imp: '숯 꼬마', bat: '불티 박쥐', statue: '용암 석상', goblin: '보따리 도깨비' },
+    enemies: { imp: '숯 꼬마', bat: '불티 박쥐', statue: '용암 석상', goblin: '보따리 도깨비', elite: '숯 대장' },
   },
 ];
 

@@ -2,6 +2,8 @@
 // 패널이 떠 있는 동안 키·터치가 게임으로 새지 않게 막는다.
 
 import { isCorrect, answerText } from './bank.js';
+import { setMathText } from './mathtext.js';
+import { createMemo } from './memo.js';
 
 /* ---------- CSS 주입 ---------- */
 let cssPromise = null;
@@ -106,11 +108,13 @@ const MODE_TITLE = { levelup: '레벨업 문제', chest: '보물 문제', giant:
 const CORRECT_MS = 1100;        // 정답 뒤 자동으로 닫히는 시간
 const WRONG_AUTO_MS = 30000;    // 오답 해설을 오래 두면 자동으로 닫음
 const OK_DELAY_MS = 450;        // 오답 직후 실수로 "확인"이 눌리지 않게
+const MEMO_BONUS = 15;          // 메모장을 켜고 푸는 문제는 풀이 쓸 시간을 이만큼(초) 더 준다
 
 // → Promise<{ correct, timedOut, picked }>
 export function showQuestion(q, { mode = 'levelup', title, limit = 20, subtitle = '' } = {}) {
   return new Promise((resolve) => {
     const overlay = h('div', 'gq-overlay gq-ask');
+    const isMath = q.subject === '수학';   // 수학 문제: 분수를 수식 모양으로 보여 주고, 메모장 버튼을 단다
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.dataset.mode = mode;
@@ -124,6 +128,8 @@ export function showQuestion(q, { mode = 'levelup', title, limit = 20, subtitle 
     const secs = h('span', 'gq-secs', String(limit));
     secs.setAttribute('aria-label', '남은 시간');
     head.appendChild(secs);
+    let memo = null;
+    if (isMath) { head.classList.add('gq-has-memo'); memo = createMemo({ overlay, head, before: secs, onFirstOpen: () => { limit += MEMO_BONUS; } }); }
     const bar = h('div', 'gq-timer');
     const fill = h('div', 'gq-timer-fill');
     bar.appendChild(fill);
@@ -134,7 +140,7 @@ export function showQuestion(q, { mode = 'levelup', title, limit = 20, subtitle 
     card.appendChild(main);
     const qbox = h('div', 'gq-qbox');
     if (q.fig) qbox.insertAdjacentHTML('beforeend', figureSVG(q.fig));
-    const qtext = h('div', 'gq-q', q.q);
+    const qtext = setMathText(h('div', 'gq-q'), q.q, isMath);
     qtext.id = 'gq-q-' + Math.random().toString(36).slice(2, 8);
     overlay.setAttribute('aria-labelledby', qtext.id);
     qbox.appendChild(qtext);
@@ -156,7 +162,7 @@ export function showQuestion(q, { mode = 'levelup', title, limit = 20, subtitle 
       choiceBtns = q.choices.map((c, i) => {
         const b = h('button', 'gq-choice');
         b.type = 'button';
-        b.append(h('span', 'gq-num', String(i + 1)), h('span', 'gq-ctext', c));
+        b.append(h('span', 'gq-num', String(i + 1)), setMathText(h('span', 'gq-ctext'), c, isMath));
         b.addEventListener('click', () => submit(i));
         grid.appendChild(b);
         return b;
@@ -226,12 +232,12 @@ export function showQuestion(q, { mode = 'levelup', title, limit = 20, subtitle 
       fb.appendChild(verdict);
       if (!correct) {
         const ans = h('div', 'gq-answer');
-        ans.append(h('span', 'gq-answer-label', '정답'), h('span', 'gq-answer-text',
-          (q.type === 'choice' ? `${q.answerIndex + 1}번 · ` : '') + answerText(q)));
+        ans.append(h('span', 'gq-answer-label', '정답'), setMathText(h('span', 'gq-answer-text'),
+          (q.type === 'choice' ? `${q.answerIndex + 1}번 · ` : '') + answerText(q), isMath));
         fb.appendChild(ans);
       }
       if (q.explain) {
-        const ex = h('div', 'gq-explain', q.explain);
+        const ex = setMathText(h('div', 'gq-explain'), q.explain, isMath);
         if (correct) ex.classList.add('gq-explain-short');
         fb.appendChild(ex);
       }
@@ -257,6 +263,7 @@ export function showQuestion(q, { mode = 'levelup', title, limit = 20, subtitle 
       clearTimeout(autoT);
       cancelAnimationFrame(raf);
       popKeys(onKey);
+      if (memo) memo.destroy();
       overlay.classList.add('gq-leaving');
       setTimeout(() => overlay.remove(), 140);
       resolve({ correct, timedOut, picked });

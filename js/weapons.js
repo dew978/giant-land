@@ -158,21 +158,21 @@ export function createWeapons(G) {
   }
 
   // ---------- 벼락 사슬 ----------
-  const NS = 72;
-  const boltMesh = new THREE.InstancedMesh(crossQuads(0.8, 1.06, 'y'), cutoutMat('bolt'), NS);   // 그려 넣은 번개 조각
-  boltMesh.frustumCulled = false; boltMesh.count = 0; scene.add(boltMesh);
-  const segs = { ax: new Float32Array(NS), ay: new Float32Array(NS), az: new Float32Array(NS), bx: new Float32Array(NS), by: new Float32Array(NS), bz: new Float32Array(NS), life: new Float32Array(NS) };
-  let segHead = 0;
+  // 3D 번개: 꺾인 빛줄기(하얀 속심 + 푸른 겉빛)를 이어 붙여 그린다. 살아 있는 동안 0.04초마다 다시 꺾여 지직거리고,
+  // 곁가지가 뻗었다 사라진다. 그림(오려 낸 판)이 아니라 입체라서 어느 쪽에서 봐도 굵기가 같다.
+  const NB = 16, BOLT_SEG = 7, BOLT_LIFE = 0.24, NS = NB * (BOLT_SEG + 3);
+  const boltGeo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, false);
+  const boltCore = new THREE.InstancedMesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0xf6feff, fog: false, toneMapped: false }), NS);
+  const boltGlow = new THREE.InstancedMesh(boltGeo, new THREE.MeshBasicMaterial({ color: 0x3fb4ff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }), NS);
+  for (const m of [boltCore, boltGlow]) { m.frustumCulled = false; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(m); }
+  boltGlow.renderOrder = 3;
+  const bolts = { ax: new Float32Array(NB), ay: new Float32Array(NB), az: new Float32Array(NB), bx: new Float32Array(NB), by: new Float32Array(NB), bz: new Float32Array(NB), life: new Float32Array(NB), seed: new Int32Array(NB) };
+  let boltHead = 0;
   function addBolt(ax, ay, az, bx, by, bz) {
-    let px = ax, py = ay, pz = az;
-    for (let k = 1; k <= 3; k++) {
-      const t = k / 3;
-      let x = ax + (bx - ax) * t, y = ay + (by - ay) * t, z = az + (bz - az) * t;
-      if (k < 3) { x += (Math.random() - 0.5) * 0.9; y += (Math.random() - 0.5) * 0.9; z += (Math.random() - 0.5) * 0.9; }
-      const i = segHead; segHead = (segHead + 1) % NS;
-      segs.ax[i] = px; segs.ay[i] = py; segs.az[i] = pz; segs.bx[i] = x; segs.by[i] = y; segs.bz[i] = z; segs.life[i] = 0.18;
-      px = x; py = y; pz = z;
-    }
+    const i = boltHead; boltHead = (boltHead + 1) % NB;
+    bolts.ax[i] = ax; bolts.ay[i] = ay; bolts.az[i] = az; bolts.bx[i] = bx; bolts.by[i] = by; bolts.bz[i] = bz;
+    bolts.life[i] = BOLT_LIFE; bolts.seed[i] = (Math.random() * 0x7fffffff) | 0;
+    G.world.flash(bx, by, bz, 0.3, 1.0, 0.14, 0x9fe6ff);   // 맞은 자리에서 번쩍
   }
   const chainHit = new Int32Array(10);
   function fireChain() {
@@ -203,23 +203,48 @@ export function createWeapons(G) {
     G.audio.play('zap');
     return true;
   }
+  let boltN = 0;
+  function boltSeg(ax, ay, az, bx, by, bz, w) {
+    if (boltN >= NS) return;
+    const dx = bx - ax, dy = by - ay, dz = bz - az, len = Math.hypot(dx, dy, dz) || 0.01;
+    _v.set(dx / len, dy / len, dz / len);
+    _q.setFromUnitVectors(UP, _v);
+    _p.set(ax + dx / 2, ay + dy / 2, az + dz / 2);
+    _s.set(w, len + w, w); _m.compose(_p, _q, _s); boltCore.setMatrixAt(boltN, _m);
+    _s.set(w * 3.4, len + w * 2, w * 3.4); _m.compose(_p, _q, _s); boltGlow.setMatrixAt(boltN, _m);
+    boltN++;
+  }
   function updateBolts(dt) {
-    let c = 0;
-    for (let i = 0; i < NS; i++) {
-      if (segs.life[i] <= 0) continue;
-      segs.life[i] -= dt;
-      if (segs.life[i] <= 0) continue;
-      const dx = segs.bx[i] - segs.ax[i], dy = segs.by[i] - segs.ay[i], dz = segs.bz[i] - segs.az[i];
-      const len = Math.hypot(dx, dy, dz) || 0.01;
-      _v.set(dx / len, dy / len, dz / len);
-      _q.setFromUnitVectors(UP, _v);
-      _p.set(segs.ax[i] + dx / 2, segs.ay[i] + dy / 2, segs.az[i] + dz / 2);
-      const w = Math.min(1.6, Math.max(0.75, len * 0.75)) * (0.85 + Math.random() * 0.3);
-      _s.set(w, len, w);
-      _m.compose(_p, _q, _s);
-      boltMesh.setMatrixAt(c++, _m);
+    boltN = 0;
+    for (let i = 0; i < NB; i++) {
+      if (bolts.life[i] <= 0) continue;
+      bolts.life[i] -= dt;
+      if (bolts.life[i] <= 0) continue;
+      const k = bolts.life[i] / BOLT_LIFE;                       // 1 → 0
+      // 같은 순간에는 같은 모양, 0.04초마다 새 모양 (씨앗으로 만든 난수)
+      let r = (bolts.seed[i] + Math.floor(bolts.life[i] / 0.04) * 7919) | 0;
+      const rnd = () => { r = (Math.imul(r, 1664525) + 1013904223) | 0; return ((r >>> 9) & 0x7fff) / 0x7fff - 0.5; };
+      const ax = bolts.ax[i], ay = bolts.ay[i], az = bolts.az[i];
+      const dx = bolts.bx[i] - ax, dy = bolts.by[i] - ay, dz = bolts.bz[i] - az, len = Math.hypot(dx, dy, dz) || 0.01;
+      const amp = Math.min(1.5, 0.3 + len * 0.13);               // 긴 번개일수록 크게 꺾인다
+      const w = 0.045 + 0.11 * k * (0.75 + Math.abs(rnd()) * 0.5);   // 속심 굵기: 사라지며 가늘어진다
+      let px = ax, py = ay, pz = az, forks = 0;
+      for (let j = 1; j <= BOLT_SEG; j++) {
+        const t = j / BOLT_SEG;
+        let x = ax + dx * t, y = ay + dy * t, z = az + dz * t;
+        if (j < BOLT_SEG) { x += rnd() * amp; y += rnd() * amp; z += rnd() * amp; }
+        boltSeg(px, py, pz, x, y, z, w);
+        // 곁가지: 꺾이는 자리에서 짧게 뻗는다
+        if (j < BOLT_SEG && forks < 3 && rnd() > 0.12) {
+          forks++;
+          const fl = 0.5 + Math.abs(rnd()) * 1.6;
+          boltSeg(x, y, z, x + rnd() * 2 * fl, y + rnd() * 2 * fl, z + rnd() * 2 * fl, w * 0.5);
+        }
+        px = x; py = y; pz = z;
+      }
     }
-    boltMesh.count = c; boltMesh.instanceMatrix.needsUpdate = true;
+    boltCore.count = boltGlow.count = boltN;
+    boltCore.instanceMatrix.needsUpdate = true; boltGlow.instanceMatrix.needsUpdate = true;
   }
 
   // ---------- 대지 가시 ----------
@@ -305,8 +330,8 @@ export function createWeapons(G) {
     for (const k in lv) lv[k] = 0;
     lv.arrow = 1;
     cd.arrow = 0.5; cd.chain = 1; cd.spike = 1.2;
-    A.on.fill(0); segs.life.fill(0); SP.t.fill(-1);
-    arrowMesh.count = 0; boltMesh.count = 0; spikeMesh.count = 0;
+    A.on.fill(0); SP.t.fill(-1);
+    arrowMesh.count = 0; boltCore.count = 0; boltGlow.count = 0; bolts.life.fill(0); spikeMesh.count = 0;
     for (const o of orbs) o.visible = false;
     applyPassives();
   }
