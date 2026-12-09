@@ -8,7 +8,10 @@ import {
   SUBJECTS, CODES, buildCatalog, resolveUnit, bankURL, unitMapURL, pickQuestion, shuffleChoices,
   validateQuestion, isCorrect, timeLimit, fromGen5, unitKey, KOR_UNIT,
 } from '../js/quiz/bank.js';
-import { ALL_GENS, GEN5_UNITS, makeChoices } from '../js/quiz/gens5.js';
+import { ALL_GENS as ALL_GENS5, GEN5_UNITS, makeChoices } from '../js/quiz/gens5.js';
+import { ALL_GENS6, GEN6_UNITS } from '../js/quiz/gens6.js';
+const ALL_GENS = { ...ALL_GENS5, ...ALL_GENS6 };
+const GEN_UNITS = { ...GEN5_UNITS, ...GEN6_UNITS };
 import { MATH_UNITS } from '../js/quiz/mathgen.js';
 import * as notes from '../js/quiz/notes.js';
 
@@ -95,17 +98,18 @@ for (const code of CODES) {
   }
 }
 
-/* 4. 5학년 생성기 -------------------------------------------------------- */
+/* 4. 5·6학년 생성기 ------------------------------------------------------ */
 const genNames = Object.keys(ALL_GENS);
-console.log(`\n[4] 5학년 생성기 ${genNames.length}개 × ${GEN_RUNS}번 (예외 · NaN · 빈 문제)`);
+console.log(`\n[4] 5·6학년 생성기 ${genNames.length}개 × ${GEN_RUNS}번 (예외 · NaN · 빈 문제)`);
 const tableGens = new Set();
-for (const [code, units] of Object.entries(GEN5_UNITS)) {
+for (const code of CODES) if (!GEN_UNITS[code]) fail(`${code}: 생성기 표 없음`);
+for (const [code, units] of Object.entries(GEN_UNITS)) {
   for (const [unit, g] of Object.entries(units)) {
-    if (!MATH_UNITS[code].includes(unit)) fail(`GEN5_UNITS ${code} '${unit}' 는 수학 단원이 아님`);
-    if (!g.gens.length) fail(`GEN5_UNITS ${code} '${unit}' 평소 생성기 없음`);
-    for (const f of [...g.gens, ...g.adv]) { if (typeof f !== 'function') fail(`GEN5_UNITS ${code} '${unit}' 생성기 이상`); else tableGens.add(f.name); }
+    if (!MATH_UNITS[code].includes(unit)) fail(`GEN_UNITS ${code} '${unit}' 는 수학 단원이 아님`);
+    if (!g.gens.length) fail(`GEN_UNITS ${code} '${unit}' 평소 생성기 없음`);
+    for (const f of [...g.gens, ...g.adv]) { if (typeof f !== 'function') fail(`GEN_UNITS ${code} '${unit}' 생성기 이상`); else tableGens.add(f.name); }
   }
-  for (const unit of MATH_UNITS[code]) if (!units[unit]) fail(`GEN5_UNITS ${code} 에 '${unit}' 없음`);
+  for (const unit of MATH_UNITS[code]) if (!units[unit]) fail(`GEN_UNITS ${code} 에 '${unit}' 없음`);
 }
 for (const n of genNames) if (!tableGens.has(n)) fail(`생성기 ${n} 이(가) 어느 단원에도 연결되지 않음`);
 let genFmt = { choice: 0, input: 0 };
@@ -118,6 +122,7 @@ for (const n of genNames) {
     if (!g || typeof g.q !== 'string' || !g.q.trim()) why.push('빈 문제');
     if (!g || !Number.isFinite(g.answer)) why.push(`정답이 수가 아님(${g && g.answer})`);
     if (g && /NaN|undefined|Infinity/.test(g.q + g.sol)) why.push('글에 NaN/undefined');
+    if (g && g.format === 'input' && !(g.answer >= 0 && String(g.answer).length <= 9 && /^\d+(\.\d{1,3})?$/.test(String(g.answer))))why.push(`입력 패드로 칠 수 없는 답 ${g.answer}`);
     if (g && !['choice', 'input'].includes(g.format)) why.push(`형식 ${g.format}`);
     if (g && !g.sol) why.push('풀이 없음');
     if (g && g.format === 'choice') {

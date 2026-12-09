@@ -9,6 +9,10 @@
 
 import { generateMath } from './mathgen.js';
 import { GEN5_UNITS, makeChoices } from './gens5.js';
+import { GEN6_UNITS } from './gens6.js';
+
+// 학기 → 단원 → { gens, adv } (5학년: 매스서바이버 생성기, 6학년: gens6.js)
+const GEN_UNITS = { ...GEN5_UNITS, ...GEN6_UNITS };
 
 export const SUBJECTS = [
   { key: 'kor', name: '국어' },
@@ -85,7 +89,7 @@ export function buildCatalog(code, files, unitMap) {
       const entry = {
         key: unitKey(code, s.name, name), code, grade, semester,
         subject: s.name, unit: name, bank: [],
-        gen5: s.name === '수학' && GEN5_UNITS[code] ? GEN5_UNITS[code][name] || null : null,
+        gen5: s.name === '수학' && GEN_UNITS[code] ? GEN_UNITS[code][name] || null : null,
         mathgen: s.name === '수학',
       };
       units.set(entry.key, entry);
@@ -103,7 +107,7 @@ export function buildCatalog(code, files, unitMap) {
 }
 
 function mathUnitNames(code) {
-  const g = GEN5_UNITS[code];
+  const g = GEN_UNITS[code];
   return g ? Object.keys(g) : [];
 }
 
@@ -116,11 +120,12 @@ export function fromBank(raw, { code, subject, unit, id }) {
   };
 }
 
-// gens5 의 mkQ 결과 → 통합 형식
+// gens5·gens6 의 mkQ 결과 → 통합 형식
 export function fromGen5(g, { code, unit, adv = false }) {
+  const src = String(code).startsWith('e6') ? 'gens6' : 'gens5';
   const base = {
     id: 'g5:' + g.q, subject: '수학', unit, code,
-    q: g.q, explain: g.sol || '', fig: g.fig || null, std: '', src: adv ? 'gens5-adv' : 'gens5',
+    q: g.q, explain: g.sol || '', fig: g.fig || null, std: '', src: adv ? src + '-adv' : src,
     typeName: g.typeName, answer: g.answer,
   };
   if (g.format === 'choice') {
@@ -216,7 +221,7 @@ export function questionFromUnit(catalog, entry, { mode = 'levelup', recent = ne
     const q = genOnce(g5.adv, recent, rng, { code: entry.code, unit: entry.unit, adv: true });
     if (q) return q;
   }
-  // 5학년: 생성기(주관식·4지선다) 절반, 나머지 절반은 mathgen·은행 4지선다
+  // 생성기(5학년: 주관식·4지선다, 6학년: 주관식) 절반, 나머지 절반은 mathgen·은행 4지선다
   if (g5 && g5.gens.length && rng() < 0.5) {
     const q = genOnce(g5.gens, recent, rng, { code: entry.code, unit: entry.unit });
     if (q) return q;

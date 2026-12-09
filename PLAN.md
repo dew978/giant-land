@@ -53,6 +53,7 @@ giant-land/
   js/quiz/bank.js   문제 은행 로드, 단원 연결
   js/quiz/mathgen.js  대장간에서 복사 (수정 금지)
   js/quiz/gens5.js    매스서바이버 gens.js를 ES 모듈로 감싼 것
+  js/quiz/gens6.js    6학년 1·2학기 12단원 주관식(숫자 입력) 생성기 24개
   js/quiz/select.js   학년·학기·단원 선택 화면
   js/quiz/ui.js       문제 패널(4지선다, 숫자 키패드, 도형 그림, 해설, 제한 시간)
   js/quiz/notes.js    오답 노트, 정답률 기록
