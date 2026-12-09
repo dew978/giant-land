@@ -5,7 +5,9 @@ import { buildGiantRig } from './models.js';
 
 const THRESH = [0.66, 0.33, 0];
 const WARN = 1.2;
-const SWEEP_HALF = 1.15;   // 팔 휘두르기 부채꼴의 반각 (약 66도)
+const SWEEP_HALF = 0.95;   // 팔 휘두르기 부채꼴의 반각 (약 54도)
+const SWEEP_WIND = 1.4;    // 팔 휘두르기 예고(휘두르기 전까지) 시간
+const LEAP_R = 7, LEAP_LAND = 1.8;   // 도약 착지 범위와 착지 시각
 const MAX_ROCKS = 5, MAX_SPIKES = 14;
 
 // ---------- 모델 ----------
@@ -322,9 +324,9 @@ export function createGiant(G) {
       a.total = 2.5;
     } else if (kind === 'sweep') {
       // 팔 휘두르기: 앞쪽 부채꼴. 뒤로 돌아가거나 멀리 벗어나야 한다 (점프로는 못 피한다)
-      a.R = 15;
-      a.warns.push(warnSector(S.x, S.z, yaw, a.R, 1.0));
-      a.total = 2.0;
+      a.R = 12;
+      a.warns.push(warnSector(S.x, S.z, yaw, a.R, SWEEP_WIND));
+      a.total = SWEEP_WIND + 1.0;
     } else if (kind === 'quake') {
       // 땅 가르기: 두 주먹으로 땅을 치면, 플레이어 쪽으로 바위 가시가 줄지어 솟는다 (옆으로 비켜야 한다)
       a.sx = S.x + fx * 3; a.sz = S.z + fz * 3;
@@ -336,9 +338,9 @@ export function createGiant(G) {
       const r = Math.hypot(tx, tz); if (r > 72) { tx *= 72 / r; tz *= 72 / r; }
       a.fx0 = S.x; a.fz0 = S.z; a.tx = tx; a.tz = tz;
       a.jh = Math.max(10, Math.min(22, 8 + Math.hypot(tx - S.x, tz - S.z) * 0.35));
-      a.warns.push(warnCircle(tx, tz, 8, 1.6));
-      a.w2 = warnCircle(tx, tz, 20, 1.6); a.w2.fill.visible = false; a.w2.base.visible = false;
-      a.total = 2.7;
+      a.warns.push(warnCircle(tx, tz, LEAP_R, LEAP_LAND));
+      a.w2 = warnCircle(tx, tz, 20, LEAP_LAND); a.w2.fill.visible = false; a.w2.base.visible = false;
+      a.total = LEAP_LAND + 1.1;
     } else {
       a.targets = [];
       const pvx = Pl.vx, pvz = Pl.vz;
@@ -355,7 +357,7 @@ export function createGiant(G) {
       a.total = 2.4;
     }
     for (const w of a.warns) w.g.visible = true;
-    if (S.enraged) for (const w of [...a.warns, a.w2]) if (w) w.dur = WARN / RAGE_ANIM;   // 분노 중에는 예고도 그만큼 짧게
+    if (S.enraged) for (const w of [...a.warns, a.w2]) if (w) w.dur /= RAGE_ANIM;   // 분노 중에는 예고도 패턴이 빨라진 만큼 짧게
     S.atk = a;
     G.audio.play('warn');
   }
@@ -430,8 +432,8 @@ export function createGiant(G) {
       }
     } else if (a.kind === 'sweep') {
       // 오른팔을 옆으로 크게 젖혔다가(몸을 비틀어) 앞을 쓸고 지나간다
-      const SW = 1.0;
-      const wind = t < SW ? Math.min(1, t / 0.7) : 0;
+      const SW = SWEEP_WIND;
+      const wind = t < SW ? Math.min(1, t / (SW - 0.3)) : 0;
       const sw = t >= SW ? Math.min(1, (t - SW) / 0.22) : 0;
       T.twist = 0.75 * wind - 0.85 * sw; T.armZ = 0.08 + 1.1 * wind + 0.9 * sw * (1 - wind);
       T.shR = -1.2 * wind - 1.3 * sw; T.elR = -0.2; T.shL = 0.5 * wind - 0.4 * sw; T.lean = 0.1 + 0.25 * sw;
@@ -445,7 +447,7 @@ export function createGiant(G) {
         }
         const Pl = G.player, dx = Pl.x - S.x, dz = Pl.z - S.z, d = Math.hypot(dx, dz);
         let da = Math.atan2(dx, dz) - a.yaw; while (da > Math.PI) da -= Math.PI * 2; while (da < -Math.PI) da += Math.PI * 2;
-        if (d < a.R + 0.3 && Math.abs(da) < SWEEP_HALF + 0.08 && Pl.y < 6) G.player.hurt(gdmg(26), S.x, S.z);
+        if (d < a.R + 0.3 && Math.abs(da) < SWEEP_HALF + 0.08 && Pl.y < 6) G.player.hurt(gdmg(22), S.x, S.z);
       }
     } else if (a.kind === 'quake') {
       const HIT = 1.0;
@@ -463,20 +465,20 @@ export function createGiant(G) {
         // 이때의 플레이어 쪽으로 가시 줄. 끝은 플레이어 너머까지
         const Pl = G.player;
         const ang = Math.atan2(Pl.x - a.sx, Pl.z - a.sz), cx = Math.sin(ang), cz = Math.cos(ang);
-        const n = Math.min(MAX_SPIKES, 7 + S.phase * 2), gap = 3.1, lag = S.enraged ? 0.1 : 0.13;
+        const n = Math.min(MAX_SPIKES, 7 + S.phase * 2), gap = 3.1, lag = S.enraged ? 0.13 : 0.16;
         let made = 0;
         for (let i = 0; i < n; i++) {
-          const d = 3 + i * gap, x = a.sx + cx * d, z = a.sz + cz * d;
+          const d = 4 + i * gap, x = a.sx + cx * d, z = a.sz + cz * d;
           if (Math.hypot(x, z) > MAP_R - 2) break;
           const k = spikes.find((q) => !q.on); if (!k) break;
-          k.on = true; k.burst = false; k.t = 0; k.at = 0.4 + i * lag; k.x = x; k.z = z; k.a = a; k.m.visible = false;
+          k.on = true; k.burst = false; k.t = 0; k.at = 0.7 + i * lag; k.x = x; k.z = z; k.a = a; k.m.visible = false;
           warnCircle(x, z, 2.3, k.at);
           made++;
         }
-        a.total = Math.max(a.total, HIT + 0.4 + made * lag + 0.3);
+        a.total = Math.max(a.total, HIT + 0.7 + made * lag + 0.3);
       }
     } else if (a.kind === 'leap') {
-      const UP = 0.55, LAND = 1.6;
+      const UP = 0.55, LAND = LEAP_LAND;
       if (t < UP) {
         // 웅크려 힘을 모은다
         const k = t / UP;
@@ -501,7 +503,7 @@ export function createGiant(G) {
           G.world.ring(S.x, 0.2, S.z, 2, 22, 1.0, 0xffb347);
           G.world.debris(S.x, 0.5, S.z, 0x8a8f86, 26, 11, 1.9);
           G.world.crack(S.x, S.z, 7, 2.4);
-          if (playerIn('circle')(S.x, S.z, 8, 2.8)) a.hit = G.player.hurt(gdmg(30), S.x, S.z) || a.hit;
+          if (playerIn('circle')(S.x, S.z, LEAP_R, 2.8)) a.hit = G.player.hurt(gdmg(26), S.x, S.z) || a.hit;
           W.active = true; W.x = S.x; W.z = S.z; W.t = 0; W.hit = false; W.R = 20;
           if (a.w2) a.w2.g.visible = false;
         }
@@ -765,7 +767,7 @@ export function createGiant(G) {
   const pushRes = { x: 0, z: 0 };
   function pushOut(x, z, r) {
     pushRes.x = x; pushRes.z = z;
-    if (!S.active || S.state === 'intro' || S.state === 'dying') return pushRes;
+    if (!S.active || S.state === 'intro' || S.state === 'dying' || S.y > 1.5) return pushRes;
     for (const f of [v.footL, v.footR]) {
       const dx = pushRes.x - f.x, dz = pushRes.z - f.z, rr = 1.6 + r, d2 = dx * dx + dz * dz;
       if (d2 < rr * rr) { const d = Math.sqrt(d2) || 0.01; pushRes.x = f.x + dx / d * rr; pushRes.z = f.z + dz / d * rr; }
