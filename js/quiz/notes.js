@@ -78,7 +78,7 @@ export function clearNotes() { wrong = []; stats = {}; write(K_WRONG, wrong); wr
 /* ---------- 마지막 선택 ---------- */
 export function loadSelection() {
   const s = read(K_SEL, null);
-  if (!s || ![5, 6].includes(s.grade) || ![1, 2].includes(s.semester) || !Array.isArray(s.units)) return null;
+  if (!s || ![3, 4, 5, 6].includes(s.grade) || ![1, 2].includes(s.semester) || !Array.isArray(s.units)) return null;
   const units = s.units.filter((u) => u && typeof u.subject === 'string' && typeof u.unit === 'string');
   if (!units.length) return null;
   return { grade: s.grade, semester: s.semester, code: `e${s.grade}-${s.semester}`, units };

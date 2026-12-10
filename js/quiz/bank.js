@@ -10,9 +10,10 @@
 import { generateMath } from './mathgen.js';
 import { GEN5_UNITS, makeChoices } from './gens5.js';
 import { GEN6_UNITS } from './gens6.js';
+import { GEN34_UNITS } from './gens34.js';
 
-// 학기 → 단원 → { gens, adv } (5학년: 매스서바이버 생성기, 6학년: gens6.js)
-const GEN_UNITS = { ...GEN5_UNITS, ...GEN6_UNITS };
+// 학기 → 단원 → { gens, adv } (3·4학년: gens34.js, 5학년: 매스서바이버 생성기, 6학년: gens6.js)
+const GEN_UNITS = { ...GEN34_UNITS, ...GEN5_UNITS, ...GEN6_UNITS };
 
 export const SUBJECTS = [
   { key: 'kor', name: '국어' },
@@ -22,7 +23,8 @@ export const SUBJECTS = [
   { key: 'eng', name: '영어' },
 ];
 export const KOR_UNIT = '학기 전체';   // 국어는 단원을 나누지 않는다
-export const CODES = ['e5-1', 'e5-2', 'e6-1', 'e6-2'];
+export const GRADES = [3, 4, 5, 6];
+export const CODES = GRADES.flatMap((g) => [`e${g}-1`, `e${g}-2`]);
 export const codeOf = (grade, semester) => `e${grade}-${semester}`;
 export const unitKey = (code, subject, unit) => `${code}|${subject}|${unit}`;
 
@@ -120,9 +122,9 @@ export function fromBank(raw, { code, subject, unit, id }) {
   };
 }
 
-// gens5·gens6 의 mkQ 결과 → 통합 형식
+// gens34·gens5·gens6 의 mkQ 결과 → 통합 형식
 export function fromGen5(g, { code, unit, adv = false }) {
-  const src = String(code).startsWith('e6') ? 'gens6' : 'gens5';
+  const src = /^e[34]/.test(code) ? 'gens34' : String(code).startsWith('e6') ? 'gens6' : 'gens5';
   const base = {
     id: 'g5:' + g.q, subject: '수학', unit, code,
     q: g.q, explain: g.sol || '', fig: g.fig || null, std: '', src: adv ? src + '-adv' : src,
@@ -221,7 +223,7 @@ export function questionFromUnit(catalog, entry, { mode = 'levelup', recent = ne
     const q = genOnce(g5.adv, recent, rng, { code: entry.code, unit: entry.unit, adv: true });
     if (q) return q;
   }
-  // 생성기(5학년: 주관식·4지선다, 6학년: 주관식) 절반, 나머지 절반은 mathgen·은행 4지선다
+  // 생성기(5학년: 주관식·4지선다, 3·4·6학년: 주관식) 절반, 나머지 절반은 mathgen·은행 4지선다
   if (g5 && g5.gens.length && rng() < 0.5) {
     const q = genOnce(g5.gens, recent, rng, { code: entry.code, unit: entry.unit });
     if (q) return q;

@@ -1,7 +1,7 @@
 // 학년 → 학기 → 단원 선택 화면.
-// Selection: { grade: 5|6, semester: 1|2, code: 'e5-1', units: [{ subject, unit }] }
+// Selection: { grade: 3|4|5|6, semester: 1|2, code: 'e5-1', units: [{ subject, unit }] }
 
-import { codeOf, KOR_UNIT } from './bank.js';
+import { codeOf, KOR_UNIT, GRADES } from './bank.js';
 import { h, pushKeys, popKeys, blockPointer } from './ui.js';
 
 const chipKey = (subject, unit) => `${subject}|${unit}`;
@@ -31,7 +31,7 @@ export function openSelectScreen({ initial = null, loadCatalog }) {
     const titles = h('div', 'gq-select-titles');
     titles.append(h('h2', 'gq-select-title', '무엇을 공부할까요?'), h('p', 'gq-select-desc', '여러 과목, 여러 단원을 함께 골라도 돼요.'));
     head.appendChild(titles);
-    const gradeSeg = segment('학년', [[5, '5학년'], [6, '6학년']], () => grade, (v) => { grade = v; refresh(); });
+    const gradeSeg = segment('학년', GRADES.map((g) => [g, `${g}학년`]), () => grade, (v) => { grade = v; refresh(); });
     const semSeg = segment('학기', [[1, '1학기'], [2, '2학기']], () => semester, (v) => { semester = v; refresh(); });
     const segs = h('div', 'gq-segs');
     segs.append(gradeSeg.el, semSeg.el);

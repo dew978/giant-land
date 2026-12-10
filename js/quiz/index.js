@@ -8,7 +8,7 @@
 //   getReport()                      { total, correct, byUnit: [{subject, unit, total, correct}], wrong: [question...] }
 //   resetReport()                    판 시작 때 호출
 //
-// Selection: { grade: 5|6, semester: 1|2, code: 'e5-1', units: [{ subject: '수학', unit: '약수와 배수' }, ...] }
+// Selection: { grade: 3|4|5|6, semester: 1|2, code: 'e5-1', units: [{ subject: '수학', unit: '약수와 배수' }, ...] }
 //   국어는 { subject: '국어', unit: '학기 전체' } 한 항목.
 
 import {

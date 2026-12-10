@@ -6,13 +6,14 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import {
   SUBJECTS, CODES, buildCatalog, resolveUnit, bankURL, unitMapURL, pickQuestion, shuffleChoices,
-  validateQuestion, isCorrect, timeLimit, fromGen5, unitKey, KOR_UNIT,
+  validateQuestion, isCorrect, timeLimit, fromGen5, unitKey, KOR_UNIT, MATH_ALIAS,
 } from '../js/quiz/bank.js';
 import { ALL_GENS as ALL_GENS5, GEN5_UNITS, makeChoices } from '../js/quiz/gens5.js';
 import { ALL_GENS6, GEN6_UNITS } from '../js/quiz/gens6.js';
-const ALL_GENS = { ...ALL_GENS5, ...ALL_GENS6 };
-const GEN_UNITS = { ...GEN5_UNITS, ...GEN6_UNITS };
-import { MATH_UNITS } from '../js/quiz/mathgen.js';
+import { ALL_GENS34, GEN34_UNITS } from '../js/quiz/gens34.js';
+const ALL_GENS = { ...ALL_GENS34, ...ALL_GENS5, ...ALL_GENS6 };
+const GEN_UNITS = { ...GEN34_UNITS, ...GEN5_UNITS, ...GEN6_UNITS };
+import { MATH_UNITS, generateMath } from '../js/quiz/mathgen.js';
 import * as notes from '../js/quiz/notes.js';
 
 const readJSON = async (url) => JSON.parse(await readFile(fileURLToPath(url), 'utf8'));
@@ -88,9 +89,13 @@ for (const code of CODES) {
     fail(`${code}: 은행의 수학 단원과 mathgen MATH_UNITS 가 다름`);
   }
   console.log(`  ${code}`);
+  // 수학은 은행 말고도 mathgen 4지선다와 주관식 생성기가 문제를 채우므로, 은행이 적으면 두 가지가 다 있는지 본다
+  const mathgenUnits = new Set(generateMath(code, 400).map((m) => (MATH_ALIAS[code] || {})[m.t] || m.t));
   for (const s of cat.subjects) {
     const parts = s.units.map((u) => {
-      if (u.bank.length < MIN_PER_UNIT) fail(`${code} ${s.subject} '${u.unit}': 은행 문제 ${u.bank.length}개`);
+      const mathFilled = s.subject === '수학' && u.gen5 && u.gen5.gens.length && mathgenUnits.has(u.unit);
+      if (s.subject === '수학' && !mathgenUnits.has(u.unit)) fail(`${code} 수학 '${u.unit}': mathgen 문제가 없음`);
+      if (u.bank.length < MIN_PER_UNIT && !mathFilled) fail(`${code} ${s.subject} '${u.unit}': 은행 문제 ${u.bank.length}개`);
       const extra = u.gen5 ? ` +생성기${u.gen5.gens.length}${u.gen5.adv.length ? `/심화${u.gen5.adv.length}` : ''}` : (u.mathgen ? ' +mathgen' : '');
       return `${u.unit === KOR_UNIT ? '학기 전체' : u.unit} ${u.bank.length}${extra}`;
     });
@@ -98,9 +103,9 @@ for (const code of CODES) {
   }
 }
 
-/* 4. 5·6학년 생성기 ------------------------------------------------------ */
+/* 4. 3~6학년 생성기 ------------------------------------------------------ */
 const genNames = Object.keys(ALL_GENS);
-console.log(`\n[4] 5·6학년 생성기 ${genNames.length}개 × ${GEN_RUNS}번 (예외 · NaN · 빈 문제)`);
+console.log(`\n[4] 3~6학년 생성기 ${genNames.length}개 × ${GEN_RUNS}번 (예외 · NaN · 빈 문제)`);
 const tableGens = new Set();
 for (const code of CODES) if (!GEN_UNITS[code]) fail(`${code}: 생성기 표 없음`);
 for (const [code, units] of Object.entries(GEN_UNITS)) {
